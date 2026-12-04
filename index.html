@@ -3,487 +3,73 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Grow a Garden 2D - Multiplayer P2P</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 20px auto;
-      background: #87ceeb;
-      font-family: Arial, sans-serif;
-      text-align: center;
-      max-width: 800px;
-      padding: 0 10px;
-      overflow-x: hidden;
-      position: relative;
-    }
-    header {
-      background: #2c3e50;
-      color: white;
-      padding: 10px 20px;
-      font-size: 1.2em;
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-    }
-    #gameArea {
-      display: grid;
-      grid-template-columns: repeat(6, 64px);
-      grid-template-rows: repeat(6, 64px);
-      gap: 4px;
-      justify-content: center;
-      margin: 20px auto;
-      max-width: 500px;
-    }
-    .tile {
-      width: 64px;
-      height: 64px;
-      background: #8B4513;
-      border: 2px solid #3e260e;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      position: relative;
-    }
-    .plant {
-      width: 20px;
-      height: 20px;
-      background: green;
-      border-radius: 50%;
-      transition: transform 1s ease;
-      transform-origin: center bottom;
-    }
-    .stage-1 { transform: scale(1); }
-    .stage-2 { transform: scale(1.5); }
-    .stage-3 { 
-      transform: scale(2); 
-      background-color: yellowgreen; 
-      box-shadow: 0 0 10px #adff2f; 
-    }
-    .ui-panel {
-      margin-top: 20px;
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 15px;
-    }
-    button {
-      padding: 12px 20px;
-      font-size: 1em;
-      border: none;
-      background: #27ae60;
-      color: white;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    button:hover { background: #1e8449; }
-    #timer {
-      margin-top: 10px;
-      font-size: 1em;
-      color: #333;
-    }
-    #climateEffect {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 10;
-    }
-    #multiplayerPanel {
-      margin: 20px auto;
-      max-width: 700px;
-      background: #eee;
-      padding: 15px;
-      border-radius: 8px;
-      color: #333;
-      font-size: 0.9em;
-      text-align: left;
-    }
-    textarea {
-      width: 100%;
-      height: 80px;
-      resize: none;
-      font-family: monospace;
-    }
-    input[type=text] {
-      width: calc(100% - 22px);
-      padding: 10px;
-      font-family: monospace;
-      font-size: 1em;
-    }
-    #status {
-      margin-top: 10px;
-      font-weight: bold;
-      color: green;
-    }
-    @media (max-width: 480px) {
-      #gameArea {
-        grid-template-columns: repeat(4, 64px);
-        grid-template-rows: repeat(4, 64px);
-      }
-    }
-  </style>
+  <title>Grow a Garden 2D</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<div id="rain"></div>
 
 <header>
-  <div>💰 Dinheiro: <span id="coins">0</span></div>
-  <div>🎒 Inventário: <span id="inventory">0</span></div>
+  <h1>🌻 Grow a Garden</h1>
+  <div class="stats">
+    <span class="pill">💰 <b id="coins">0</b></span>
+    <span class="pill">🎒 <b id="invTotal">0</b></span>
+    <span class="pill" id="weather">☀️ Sol</span>
+  </div>
 </header>
 
-<div id="gameArea"></div>
+<main>
+  <section class="farm-wrap">
+    <div id="seedBar" class="seedbar"></div>
+    <div id="gameArea"></div>
+    <div class="actions">
+      <button id="harvestAllBtn">🧺 Colher tudo</button>
+      <button id="sellBtn">🛒 Vender tudo</button>
+      <button id="fsBtn">🖥️ Tela cheia</button>
+    </div>
+    <p class="hint">Escolha uma semente, clique num canteiro vazio para plantar e numa planta pronta para colher. ✨ Plantas douradas valem 3x!</p>
+  </section>
 
-<div class="ui-panel">
-  <button onclick="sellPlants()">🛒 Vender Plantas</button>
-  <button onclick="buyUpgrade()">⬆ Upgrade Crescimento (<span id="upgradeCost">100</span> moedas)</button>
-  <button onclick="toggleFullScreen()">🖥️ Tela Cheia</button>
-</div>
+  <aside>
+    <section class="card">
+      <h2>⬆ Melhorias</h2>
+      <button class="upg" id="upgSpeed"></button>
+      <button class="upg" id="upgBonus"></button>
+      <div id="invList" class="invlist"></div>
+    </section>
 
-<div id="timer">⏳ Tempo de jogo: <span id="time">0</span> segundos</div>
+    <section class="card">
+      <h2>👥 Multiplayer</h2>
+      <input id="nameInput" type="text" maxlength="14" placeholder="Seu nome" />
+      <div class="row">
+        <button id="createBtn">Criar sala</button>
+        <button id="joinBtn">Entrar</button>
+      </div>
+      <div id="joinArea" class="hidden row">
+        <input id="codeInput" type="text" maxlength="4" placeholder="CÓDIGO" />
+        <button id="connectBtn">Conectar</button>
+      </div>
+      <div id="roomArea" class="hidden">
+        Código da sala: <b id="roomCode" class="code"></b>
+        <button id="copyBtn" class="small">Copiar</button>
+      </div>
+      <div id="status" class="status">Jogando sozinho</div>
+      <button id="leaveBtn" class="small danger hidden">Sair da sala</button>
+      <ul id="players" class="players"></ul>
+      <div id="chat" class="chat"></div>
+      <div class="row">
+        <input id="chatInput" type="text" maxlength="120" placeholder="Mensagem..." />
+        <button id="chatBtn" class="small">Enviar</button>
+      </div>
+    </section>
 
-<div id="climateEffect"></div>
+    <button id="resetBtn" class="small danger">Apagar progresso</button>
+  </aside>
+</main>
 
-<!-- Multiplayer UI -->
-<div id="multiplayerPanel">
-  <h3>Modo Multiplayer P2P</h3>
-  <button id="createRoomBtn">Criar Sala</button>
-  <button id="joinRoomBtn">Entrar na Sala</button>
+<div id="toast"></div>
 
-  <div id="createRoomArea" style="display:none; margin-top:10px;">
-    <p>Compartilhe esse código com seu amigo para conectar:</p>
-    <textarea id="localOffer" readonly></textarea>
-  </div>
-
-  <div id="joinRoomArea" style="display:none; margin-top:10px;">
-    <p>Cole o código que seu amigo te enviou:</p>
-    <textarea id="remoteOffer"></textarea>
-    <button id="connectBtn">Conectar</button>
-  </div>
-
-  <div id="status">Status: desconectado</div>
-</div>
-
-<audio id="plantSound" src="https://cdn.pixabay.com/download/audio/2023/03/09/audio_aa8db88f35.mp3?filename=menu-select-110546.mp3"></audio>
-<audio id="harvestSound" src="https://cdn.pixabay.com/download/audio/2022/02/23/audio_14c221db3d.mp3?filename=success-1-6297.mp3"></audio>
-<audio id="sellSound" src="https://cdn.pixabay.com/download/audio/2022/10/25/audio_4f5cc046be.mp3?filename=coins-49634.mp3"></audio>
-
-<script>
-  // --- Variables e elementos ---
-  const gridSize = 6;
-  const gameArea = document.getElementById("gameArea");
-  const coinsEl = document.getElementById("coins");
-  const inventoryEl = document.getElementById("inventory");
-  const upgradeCostEl = document.getElementById("upgradeCost");
-  const timerEl = document.getElementById("time");
-  const climateEffect = document.getElementById("climateEffect");
-
-  const createRoomBtn = document.getElementById("createRoomBtn");
-  const joinRoomBtn = document.getElementById("joinRoomBtn");
-  const createRoomArea = document.getElementById("createRoomArea");
-  const joinRoomArea = document.getElementById("joinRoomArea");
-  const localOfferTextarea = document.getElementById("localOffer");
-  const remoteOfferTextarea = document.getElementById("remoteOffer");
-  const connectBtn = document.getElementById("connectBtn");
-  const statusEl = document.getElementById("status");
-
-  let coins = 0;
-  let inventory = 0;
-  let growTime = 3000;
-  let upgradeLevel = 0;
-  let timePlayed = 0;
-
-  const plantSound = document.getElementById("plantSound");
-  const harvestSound = document.getElementById("harvestSound");
-  const sellSound = document.getElementById("sellSound");
-
-  const tiles = [];
-
-  // Estado do jogo compartilhado para multiplayer:
-  // Mantemos o estado das plantas em um array de objetos:
-  // { state: "empty" | "growing" | "ready", stage: 1|2|3, plantType: string }
-  // Isso será sincronizado entre os jogadores.
-  let sharedGameState = [];
-
-  // WebRTC Variables
-  let peerConnection = null;
-  let dataChannel = null;
-  const config = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-
-  let isHost = false;
-
-  // --- Funções do jogo ---
-
-  function updateUI() {
-    coinsEl.textContent = coins;
-    inventoryEl.textContent = inventory;
-    upgradeCostEl.textContent = 100 * (upgradeLevel + 1);
-  }
-
-  // Criar as tiles e inicializar estado vazio
-  function setupTiles() {
-    sharedGameState = [];
-    gameArea.innerHTML = "";
-    for (let i = 0; i < gridSize * gridSize; i++) {
-      const tile = document.createElement("div");
-      tile.classList.add("tile");
-      tile.dataset.state = "empty";
-      tile.dataset.index = i;
-      tile.addEventListener("click", () => handleTileClick(i));
-      gameArea.appendChild(tile);
-      tiles[i] = tile;
-      sharedGameState[i] = { state: "empty", stage: 0, plantType: null, timer: null };
-    }
-  }
-
-  // Atualiza visualmente uma tile segundo sharedGameState
-  function renderTile(index) {
-    const tile = tiles[index];
-    const stateObj = sharedGameState[index];
-
-    tile.innerHTML = ""; // limpa o conteúdo
-
-    tile.dataset.state = stateObj.state;
-
-    if(stateObj.state === "empty") {
-      // nada a mostrar
-      return;
-    }
-
-    const plantDiv = document.createElement("div");
-    plantDiv.classList.add("plant");
-    plantDiv.style.background = stateObj.plantType || "green";
-
-    // Remover animações bruscas, usar transição suave via CSS
-    switch(stateObj.stage) {
-      case 1: plantDiv.classList.add("stage-1"); break;
-      case 2: plantDiv.classList.add("stage-2"); break;
-      case 3: plantDiv.classList.add("stage-3"); break;
-    }
-    tile.appendChild(plantDiv);
-  }
-
-  function renderAllTiles() {
-    for(let i=0; i<sharedGameState.length; i++) {
-      renderTile(i);
-    }
-  }
-
-  // Plantar na célula
-  function plant(index) {
-    if(sharedGameState[index].state !== "empty") return;
-    sharedGameState[index].state = "growing";
-    sharedGameState[index].stage = 1;
-    sharedGameState[index].plantType = plantTypes[Math.floor(Math.random()*plantTypes.length)];
-    renderTile(index);
-    plantSound.play().catch(() => {});
-
-    // Crescer planta nos tempos certos
-    setTimeout(() => {
-      sharedGameState[index].stage = 2;
-      renderTile(index);
-    }, growTime / 2);
-
-    setTimeout(() => {
-      sharedGameState[index].stage = 3;
-      sharedGameState[index].state = "ready";
-      renderTile(index);
-      sendGameState(); // envia estado atualizado
-    }, growTime);
-  }
-
-  // Colher planta
-  function harvest(index) {
-    if(sharedGameState[index].state !== "ready") return;
-    sharedGameState[index] = { state: "empty", stage: 0, plantType: null, timer: null };
-    inventory++;
-    harvestSound.play().catch(() => {});
-    renderTile(index);
-  }
-
-  // Lidar com clique na célula
-  function handleTileClick(index) {
-    if(sharedGameState[index].state === "empty") {
-      plant(index);
-    } else if(sharedGameState[index].state === "ready") {
-      harvest(index);
-    }
-    updateUI();
-    sendGameState(); // Sincroniza com o amigo
-  }
-
-  // Vender plantas
-  function sellPlants() {
-    if(inventory > 0) {
-      coins += inventory * 10;
-      inventory = 0;
-      sellSound.play().catch(() => {});
-      updateUI();
-      sendGameState();
-    } else {
-      alert("Você não tem plantas para vender!");
-    }
-  }
-
-  // Comprar upgrade de crescimento
-  function buyUpgrade() {
-    const cost = 100 * (upgradeLevel + 1);
-    if(coins >= cost && growTime > 500) {
-      coins -= cost;
-      growTime -= 300;
-      upgradeLevel++;
-      updateUI();
-      alert(`Upgrade Nível ${upgradeLevel} aplicado!`);
-      sendGameState();
-    } else {
-      alert("Moedas insuficientes ou limite de velocidade atingido.");
-    }
-  }
-
-  // Timer do jogo
-  let timerInterval = null;
-  function startTimer() {
-    timerInterval = setInterval(() => {
-      timePlayed++;
-      timerEl.textContent = timePlayed;
-    }, 1000);
-  }
-
-  // Sincronizar estado do jogo enviando via WebRTC DataChannel
-  function sendGameState() {
-    if(dataChannel && dataChannel.readyState === "open") {
-      const payload = {
-        coins, inventory, growTime, upgradeLevel, timePlayed, sharedGameState
-      };
-      dataChannel.send(JSON.stringify({type:"gameState", payload}));
-    }
-  }
-
-  // Receber e aplicar estado do amigo
-  function receiveGameState(payload) {
-    coins = payload.coins;
-    inventory = payload.inventory;
-    growTime = payload.growTime;
-    upgradeLevel = payload.upgradeLevel;
-    timePlayed = payload.timePlayed;
-    sharedGameState = payload.sharedGameState;
-
-    updateUI();
-    renderAllTiles();
-    timerEl.textContent = timePlayed;
-  }
-
-  // --- WebRTC funções para conexão P2P ---
-
-  // Criar PeerConnection e DataChannel para HOST (quem cria a sala)
-  function createConnectionAsHost() {
-    isHost = true;
-    peerConnection = new RTCPeerConnection(config);
-
-    dataChannel = peerConnection.createDataChannel("gameChannel");
-    setupDataChannel();
-
-    peerConnection.onicecandidate = event => {
-      if(event.candidate) return; // ignorar candidatos intermediários
-      localOfferTextarea.value = JSON.stringify(peerConnection.localDescription);
-    };
-
-    peerConnection.createOffer()
-      .then(offer => peerConnection.setLocalDescription(offer))
-      .catch(console.error);
-  }
-
-  // Receber offer e criar resposta para JOINER (quem entra na sala)
-  function joinConnectionWithOffer(offerString) {
-    isHost = false;
-    peerConnection = new RTCPeerConnection(config);
-
-    peerConnection.ondatachannel = event => {
-      dataChannel = event.channel;
-      setupDataChannel();
-    };
-
-    peerConnection.onicecandidate = event => {
-      if(event.candidate) return;
-      localOfferTextarea.value = JSON.stringify(peerConnection.localDescription);
-    };
-
-    const offer = JSON.parse(offerString);
-    peerConnection.setRemoteDescription(offer)
-      .then(() => peerConnection.createAnswer())
-      .then(answer => peerConnection.setLocalDescription(answer))
-      .catch(console.error);
-  }
-
-  // Set up para o dataChannel
-  function setupDataChannel() {
-    dataChannel.onopen = () => {
-      statusEl.textContent = "Status: Conectado!";
-      statusEl.style.color = "green";
-      sendGameState();
-    };
-
-    dataChannel.onclose = () => {
-      statusEl.textContent = "Status: Desconectado";
-      statusEl.style.color = "red";
-    };
-
-    dataChannel.onmessage = event => {
-      const msg = JSON.parse(event.data);
-      if(msg.type === "gameState") {
-        receiveGameState(msg.payload);
-      }
-    };
-  }
-
-  // --- Eventos UI multiplayer ---
-
-  createRoomBtn.onclick = () => {
-    createRoomArea.style.display = "block";
-    joinRoomArea.style.display = "none";
-    statusEl.textContent = "Status: Criando sala...";
-    createConnectionAsHost();
-  };
-
-  joinRoomBtn.onclick = () => {
-    joinRoomArea.style.display = "block";
-    createRoomArea.style.display = "none";
-    statusEl.textContent = "Status: Insira o código para conectar";
-  };
-
-  connectBtn.onclick = () => {
-    const offer = remoteOfferTextarea.value.trim();
-    if(!offer) {
-      alert("Cole o código da sala para conectar!");
-      return;
-    }
-    joinConnectionWithOffer(offer);
-  };
-
-  // --- Outros ---
-
-  // Função para fullscreen
-  function toggleFullScreen() {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen();
-      }
-    }
-  }
-
-  // Plant types cores para variação
-  const plantTypes = ["green", "limegreen", "forestgreen", "darkgreen"];
-
-  // Inicia o jogo
-  setupTiles();
-  updateUI();
-  startTimer();
-
-</script>
-
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="game.js"></script>
 </body>
 </html>

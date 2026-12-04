@@ -1,0 +1,66 @@
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Segoe UI",Arial,sans-serif;color:#2b2b2b;
+  background:linear-gradient(#8fd3ff,#d6f5c9 60%,#a8e08a);}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;
+  background:#2c5d3a;color:#fff;padding:10px 20px;box-shadow:0 3px 10px #0003}
+h1{margin:0;font-size:1.4rem}
+h2{margin:0 0 8px;font-size:1.05rem}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:#ffffff22;padding:6px 12px;border-radius:20px}
+main{display:flex;gap:16px;max-width:1000px;margin:16px auto;padding:0 12px;flex-wrap:wrap;justify-content:center}
+.farm-wrap{flex:1 1 420px;max-width:520px;text-align:center}
+aside{flex:1 1 280px;max-width:340px;display:flex;flex-direction:column;gap:12px}
+.card{background:#fffc;border-radius:12px;padding:12px;box-shadow:0 2px 8px #0002}
+.seedbar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+.seed{background:#fff;border:3px solid transparent;color:#333;padding:6px 8px;border-radius:10px;font-size:.8rem;line-height:1.2}
+.seed:hover{background:#f1fff1}
+.seed.sel{border-color:#27ae60;background:#e6ffe9}
+.seed.locked{opacity:.5}
+.seed b{font-size:1.4rem;display:block}
+#gameArea{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:#5a3a1a;padding:6px;border-radius:12px;box-shadow:0 4px 12px #0004}
+.tile{aspect-ratio:1;background:#8b5a2b;border:2px solid #4a2e12;border-radius:6px;position:relative;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;overflow:hidden;
+  background-image:radial-gradient(#0002 1px,transparent 1px);background-size:8px 8px}
+.tile:hover{filter:brightness(1.15)}
+.plant{font-size:clamp(14px,5vw,30px);transition:transform .6s ease;transform-origin:bottom center}
+.s1 .plant{transform:scale(.6)}
+.s2 .plant{transform:scale(.85)}
+.s3 .plant{transform:scale(1.1);animation:bob 1.6s ease-in-out infinite}
+.gold{background-color:#b8860b}
+.gold .plant{filter:drop-shadow(0 0 6px gold)}
+.gold::after{content:"✨";position:absolute;top:1px;right:3px;font-size:.8rem}
+.bar{position:absolute;left:4px;right:4px;bottom:3px;height:4px;background:#0005;border-radius:3px}
+.bar i{display:block;height:100%;background:#7CFC00;border-radius:3px}
+.owner{position:absolute;left:0;right:0;top:0;height:4px}
+@keyframes bob{50%{transform:scale(1.1) translateY(-3px)}}
+.actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+button{padding:10px 14px;border:0;border-radius:8px;background:#27ae60;color:#fff;font-size:.95rem;cursor:pointer;transition:.15s}
+button:hover:not(:disabled){background:#1e8449}
+button:disabled{background:#999;cursor:not-allowed}
+button.small{padding:5px 10px;font-size:.8rem}
+button.danger{background:#c0392b}
+.upg{display:block;width:100%;margin-bottom:6px;text-align:left;background:#8e44ad}
+.upg:hover:not(:disabled){background:#6c3483}
+.hint{font-size:.8rem;color:#444}
+input[type=text]{padding:8px;border:1px solid #aaa;border-radius:8px;width:100%;font-size:.95rem}
+.row{display:flex;gap:6px;margin:6px 0}
+.hidden{display:none!important}
+.code{font-size:1.6rem;letter-spacing:4px;color:#2c5d3a}
+#codeInput{text-transform:uppercase;letter-spacing:3px;text-align:center}
+.status{font-size:.85rem;margin:6px 0;font-weight:bold;color:#555}
+.status.ok{color:#1e8449}.status.bad{color:#c0392b}
+.players{list-style:none;padding:0;margin:6px 0;font-size:.9rem}
+.players li::before{content:"●";margin-right:6px;color:var(--c)}
+.chat{height:90px;overflow:auto;background:#fff;border-radius:8px;padding:6px;font-size:.8rem;text-align:left}
+.invlist{font-size:.9rem;margin-top:6px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222d;color:#fff;
+  padding:8px 16px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:50}
+#toast.show{opacity:1}
+.float{position:fixed;pointer-events:none;font-weight:bold;z-index:40;animation:fl 1s forwards;text-shadow:0 1px 2px #000a;color:#fff}
+@keyframes fl{to{transform:translateY(-50px);opacity:0}}
+#rain{position:fixed;inset:0;pointer-events:none;z-index:30;opacity:0;transition:opacity 1s;
+  background:repeating-linear-gradient(105deg,transparent 0 10px,#4a90e266 10px 11px);
+  background-size:40px 40px;animation:rain .4s linear infinite}
+#rain.on{opacity:.8}
+@keyframes rain{to{background-position:-12px 40px}}
+@media(max-width:480px){.seed{padding:4px 6px}}
