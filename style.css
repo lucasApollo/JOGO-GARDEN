@@ -54,24 +54,3 @@
 #gameArea{touch-action:manipulation}
 .tile{cursor:pointer;transition:transform .06s ease}
 .tile:active{transform:scale(.97)}
-
-
-/* v4: efeitos de clima e eventos sem prejudicar a leitura. */
-.farm-wrap{position:relative;isolation:isolate}
-.farm-wrap #fx{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:14px;overflow:hidden}
-.farm-wrap > :not(#fx){position:relative;z-index:1}
-.farm-wrap .random-event{position:absolute;z-index:55;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);padding:10px 14px;background:#fff2bd!important;color:#302000!important;border:2px solid #765000!important;box-shadow:0 4px 14px #0009;animation:none!important;text-shadow:none;line-height:1.25;white-space:normal}
-body.w-rain #fx{opacity:.16!important}
-body.w-storm #fx{opacity:.23!important}
-body.w-snow #fx{opacity:.2!important}
-body.w-fog #fx{opacity:.1!important}
-body.w-rainbow #fx{opacity:.1!important}
-body.w-meteor #fx{opacity:.14!important}
-body.frenzy{filter:none!important}
-body.w-meteor{filter:none!important}
-body.frenzy .farm-wrap{outline:2px solid #f0a020;outline-offset:3px;border-radius:12px}
-.order-item{align-items:center}
-.order-info{min-width:0;flex:1 1 130px}
-.order-buttons{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto}
-.order-buttons button{white-space:nowrap}
-@media(max-width:520px){.order-item{align-items:stretch;flex-direction:column}.order-buttons{justify-content:stretch}.order-buttons button{flex:1 1 auto}.farm-wrap .random-event{font-size:.85rem;padding:8px 10px}}

@@ -1,9 +1,9 @@
 "use strict";
-  const $ = id => document.getElementById(id); const VER = 4, KEY = "gag-save-v" + VER, OLD = "gag-save"; const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); const rnd = a => a[Math.floor(Math.random()*a.length)];
+  const $ = id => document.getElementById(id); const VER = 3, KEY = "gag-save-v3", OLD = "gag-save"; const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); const rnd = a => a[Math.floor(Math.random()*a.length)];
    const COLORS = ["#e74c3c","#3498db","#f1c40f","#9b59b6","#e67e22"]; const RAR = {common:["Comum","#7f8c8d"],uncommon:["Incomum","#27ae60"],rare:["Rara","#2980b9"],epic:["Épica","#8e44ad"],legendary:["Lendária","#e67e22"],mythic:["Mítica","#6c5ce7"],special:["Especial","#e84393"]};
   const RAW = [ ["carrot","🥕","Cenoura",5,14,6,1,"common"],["potato","🥔","Batata",8,23,8,1,"common"], ["tomato","🍅","Tomate",15,42,12,2,"common"],["lettuce","🥬","Alface",12,36,10,2,"common"], ["cucumber","🥒","Pepino",25,75,15,3,"uncommon"],["berry","🍓","Morango",30,95,20,3,"uncommon"], ["grape","🍇","Uva",40,125,20,4,"uncommon"],["corn","🌽","Milho",60,210,30,4,"uncommon"], ["eggplant","🍆","Berinjela",55,175,25,5,"uncommon"],["melon","🍉","Melancia",150,540,50,5,"rare"], ["pepper","🫑","Pimentão",90,310,32,6,"rare"],["pumpkin","🎃","Abóbora",100,340,35,7,"rare"], ["onion","🧅","Cebola",130,450,40,8,"rare"],["pineapple","🍍","Abacaxi",220,780,55,10,"epic"], ["coconut","🥥","Coco",350,1300,70,12,"epic"],["broccoli","🥦","Brócolis",450,1700,80,14,"epic"], ["avocado","🥑","Abacate",600,2400,90,16,"legendary"],["pitaya","🪷","Pitaya",800,3300,100,18,"legendary"], ["coffee","☕","Café",1000,4200,110,20,"legendary"],["cacao","🍫","Cacau",1500,6500,130,22,"legendary"],  ["rainbowflower","🌈","Flor Arco-íris",0,2500,90,1,"special"],["mushroom","🍄","Cogumelo Mágico",0,3500,100,1,"special"], ["goldapple","🍎","Maçã Dourada",0,5000,120,1,"special"],["crystal","💎","Flor de Cristal",0,7000,150,1,"special"], ["dragon","🐲","Planta Dragão",0,20000,200,1,"special"], ["moonflower","🌙","Flor da Lua",2500,12000,180,25,"mythic"], ["starfruit","⭐","Fruta Estelar",4000,22000,210,27,"mythic"], ["cosmicpumpkin","🪐","Abóbora Cósmica",6500,36000,240,30,"mythic"],
   ["orange","🍊","Laranja",180,620,48,9,"rare"],["tangerine","🍊","Bergamota",210,720,52,10,"rare"],["kiwi","🥝","Kiwi",280,980,60,11,"epic"],["blackberry","🫐","Amora",320,1150,65,12,"epic"],["apple","🍎","Maçã",240,850,58,10,"rare"],["pear","🍐","Pera",260,920,60,11,"rare"],["banana","🍌","Banana",300,1050,62,12,"epic"],["cherry","🍒","Cereja",380,1450,70,14,"epic"],["peach","🍑","Pêssego",420,1600,75,15,"epic"],["lemon","🍋","Limão",160,560,45,8,"rare"],["papaya","🧡","Mamão",500,1900,82,16,"epic"],["mango","🥭","Manga",650,2500,90,18,"legendary"],["watermelongold","🍈","Melão Dourado",1200,5200,115,22,"legendary"],["dragonfruit","🐉","Fruta-dragão",1800,8000,140,25,"mythic"],["blueberry","🫐","Mirtilo",550,2100,85,17,"epic"],["raspberry","🍇","Framboesa",460,1750,78,15,"epic"],["starberry","🌟","Morango Estelar",3200,16000,190,28,"mythic"],["cloudberry","☁️","Amora Celeste",4200,21000,210,30,"mythic"],["fireapple","🔥","Maçã Flamejante",5000,26000,225,32,"mythic"],["moonmelon","🌕","Melancia Lunar",5800,31000,235,34,"mythic"]]; const CROPS = {}; RAW.forEach(r => CROPS[r[0]] = {id:r[0],e:r[1],n:r[2],seed:r[3],sell:r[4],grow:r[5]*1000,lv:r[6],r:r[7]}); ["moonflower","starfruit","cosmicpumpkin"].forEach(k => CROPS[k].biome="moon"); const SPECIAL_W = {rainbowflower:30,mushroom:28,goldapple:24,crystal:13,dragon:5}; const MUT = {normal:{n:"Normal",x:1,i:""},gold:{n:"Dourada",x:3,i:"✨"},rainbow:{n:"Arco-íris",x:5,i:"🌈"},frozen:{n:"Congelada",x:4,i:"🧊"},giant:{n:"Gigante",x:6,i:"🦣"},electric:{n:"Elétrica",x:2,i:"⚡"}}; const WEATHER = {sun:"☀️ Sol",rain:"🌧️ Chuva (crescimento 2x)",storm:"⛈️ Tempestade (mutação elétrica)",snow:"❄️ Neve (mutação congelada)",fog:"🌫️ Neblina",rainbow:"🌈 Arco-íris (mutações raras)",meteor:"☄️ Meteoros (colheitas valem 4x)"}; const WPOOL = [["rain",30],["storm",15],["snow",20],["fog",15],["rainbow",12],["meteor",8]]; const DIMS = [[3,3,1,0],[4,4,3,250],[5,5,5,1200],[6,6,8,5000],[8,6,12,20000],[8,8,16,60000],[9,9,20,150000],[10,10,25,400000],[12,12,30,750000],[15,15,35,1500000],[18,18,40,3000000],[20,20,45,6000000]];
-  const PACK = {cost:2500,odds:[["common",55],["uncommon",25],["rare",12],["epic",5],["legendary",2.4],["special",0.6]]}; const PACK_MONEY = [["perda",65,0],["premio",25,3500],["jackpot",10,7000]]; const MAX_UPG = 8, CRIT_MS = 2000, FZ_NEED = 100, FZ_MS = 15000, MULT_CAP = 8, GROW_CAP = 3; const xpNeed = l => Math.round(30*Math.pow(l,1.7)); const comboMult = n => n<=0?1:n===1?1.1:n===2?1.2:n===3?1.5:Math.min(3,1.5+0.25*(n-3)); const upCost = l => Math.round(100*Math.pow(1.8,l)); const wpick = list => { let t=list.reduce((a,b)=>a+b[1],0)*Math.random(); for(const [k,w] of list){ if((t-=w)<=0) return k; } return list[0][0]; };
+  const PACK = {cost:400,odds:[["common",55],["uncommon",25],["rare",12],["epic",5],["legendary",2.4],["special",0.6]]}; const MAX_UPG = 8, CRIT_MS = 2000, FZ_NEED = 100, FZ_MS = 15000, MULT_CAP = 8, GROW_CAP = 3; const xpNeed = l => Math.round(30*Math.pow(l,1.7)); const comboMult = n => n<=0?1:n===1?1.1:n===2?1.2:n===3?1.5:Math.min(3,1.5+0.25*(n-3)); const upCost = l => Math.round(100*Math.pow(1.8,l)); const wpick = list => { let t=list.reduce((a,b)=>a+b[1],0)*Math.random(); for(const [k,w] of list){ if((t-=w)<=0) return k; } return list[0][0]; };
    const defState = () => ({v:VER,coins:30,seeds:{carrot:10},items:{},speed:0,bonus:0,xp:0,level:1,name:"",color:COLORS[0],   stats:{planted:0,harvested:0,sold:0,earned:0,bestCombo:0,bestSale:0,orders:0},disc:{},orders:[],size:0,sfx:1,reduce:0,time:0}); const mkTile = () => ({crop:null,stage:0,prog:0,grow:0,owner:null,mut:"normal",rdy:0,ra:-1}); const newFarm = (w,h) => ({w,h,t:Array.from({length:w*h},mkTile)}); function migrate(raw){   const s = Object.assign(defState(), raw);
    s.stats = Object.assign(defState().stats, raw.stats||{});
    if(raw && !raw.v && Object.keys(raw).length>0){      const m = raw.me || raw;
@@ -12,8 +12,8 @@
      for(const k in (m.inv||{})){ const n=m.inv[k], c=k.replace("_g",""); if(n>0 && CROPS[c]) s.items[`${c}|${k.endsWith("_g")?"gold":"normal"}|1.00`] = n; }     s.level = 5; s.size = 3; s.seeds = {carrot:5,tomato:5,berry:5,corn:5,melon:5};
     }   return s; }
 function loadRaw(){
-  // A versão indicada em VER usa uma chave de save nova: toda atualização reinicia a temporada.
-  // Cada navegador cria seu próprio save limpo na primeira abertura da versão publicada.
+  // A versão 3 começa uma temporada nova: não importa saves antigos nem backups.
+  // Cada navegador cria seu próprio save limpo na primeira abertura desta versão.
   try {
     const raw = JSON.parse(localStorage.getItem(KEY));
     return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null;
@@ -116,7 +116,7 @@ function applySharedSnapshot(snapshot){
 }
 function farmMsg(){
   const now=Date.now(),bks={};for(const id in book){const b=book[id];bks[id]={cb:b.cb,hc:b.hc,fl:Math.max(0,b.fz-now)};}
-  return {t:"farm",version:VER,w:F.w,h:F.h,wk,wl:wLeft,mk,bks,shared:getSharedSnapshot(),tl:F.t.map(x=>({crop:x.crop,stage:x.stage,prog:Math.round(x.prog),grow:x.grow,owner:x.owner,mut:x.mut,ra:x.stage===3&&x.rdy?now-x.rdy:-1}))};
+  return {t:"farm",w:F.w,h:F.h,wk,wl:wLeft,mk,bks,shared:getSharedSnapshot(),tl:F.t.map(x=>({crop:x.crop,stage:x.stage,prog:Math.round(x.prog),grow:x.grow,owner:x.owner,mut:x.mut,ra:x.stage===3&&x.rdy?now-x.rdy:-1}))};
 }
 function broadcastFarm(){ if(Object.keys(conns).length) broadcast(farmMsg()); myBook = book.host?{cb:book.host.cb,hc:book.host.hc,fl:Math.max(0,book.host.fz-Date.now())}:myBook; updateHud(); }
 function doExpand(){   const nx = S.size+1, d = DIMS[nx];
@@ -127,7 +127,7 @@ function doExpand(){   const nx = S.size+1, d = DIMS[nx];
    const dt=250; let ch=false;
    F.t.forEach((t,i)=>{ if(t.crop&&t.stage<3){ t.prog+=dt*growMult(i); const s=t.prog>=t.grow?3:t.prog>=t.grow/2?2:1; if(s!==t.stage){ t.stage=s; if(s===3) t.rdy=Date.now(); ch=true; } } });
    if(wk!=="sun"){ wLeft-=dt; if(wLeft<=0){ wk="sun"; nextW=50000+Math.random()*40000; ch=true; } }   else { nextW-=dt; if(nextW<=0){ wk=wpick(WPOOL); wLeft=(wk==="meteor"||wk==="rainbow"?30000:25000+Math.random()*15000); ch=true; toast("Clima: "+WEATHER[wk]); } }   if(mk.left>0){ mk.left-=dt; if(mk.left<=0){ mk={crop:null,left:0}; ch=true; } }   nextM-=dt; if(nextM<=0){ nextM=120000; const pool=Object.values(CROPS).filter(c=>c.r!=="special"); mk={crop:rnd(pool).id,left:120000}; ch=true; toast(`🔥 ${CROPS[mk.crop].n} em alta! 2x por 2 min`); }   if(++tickN%4===0||ch){ renderFarm(); broadcastFarm(); } },250);
-   function handle(m){   if(m.t==="versionMismatch"){toast(`Versão incompatível. Atualize todos para a versão ${VER}.`);setStatus("Versão incompatível","bad");resetNet();return;} if(m.t==="farm"&&role==="client"&&m.version!==VER){toast("A sala está em outra versão. Atualize o jogo do host e entre novamente.");setStatus("Versão incompatível","bad");resetNet();return;} if(m.t==="packReveal"){showPackReveal(m.crop||{e:"🎁",n:"Prêmio"},m.rarity||"special",m.cashText||"");return;} if(m.t==="roomActionError"){toast(m.text||"A ação não pôde ser concluída.");return;} if(m.t==="refund"){ S.seeds[m.crop]=(S.seeds[m.crop]||0)+1; }   else if(m.t==="got"){
+   function handle(m){   if(m.t==="packReveal"){showPackReveal(m.crop||{e:"🎁",n:"Prêmio"},m.rarity||"special");return;} if(m.t==="roomActionError"){toast(m.text||"A ação não pôde ser concluída.");return;} if(m.t==="refund"){ S.seeds[m.crop]=(S.seeds[m.crop]||0)+1; }   else if(m.t==="got"){
      if(!m.sharedApplied){addItem(m.crop,m.mut,m.x);const st=S.stats;st.harvested++;if(m.cb>st.bestCombo)st.bestCombo=m.cb;S.disc[m.crop+"|"+m.mut]=1;addXp(4+Math.floor(CROPS[m.crop].sell/50));}
      const el=tiles[m.i];
      floatText(m.label?`${m.label} x${m.x.toFixed(2)}`:"+1 "+CROPS[m.crop].e, el, m.label?"#ffd54a":"#fff");
@@ -159,57 +159,27 @@ function sellKeys(keys){   let total=0,n=0;
    addXp(Math.ceil(n/2)); beep(900,.2); toast(`Vendeu ${n} itens por 💰${money(total)}`); floatText("+"+money(total),$("coins"),"#ffd54a"); updateUI(); save(); }
 function buySeed(c,n){   const cr=CROPS[c]; if(!cr||cr.r==="special"||cr.seed<=0) return;
    if(S.level<cr.lv){ toast(`Requer nível ${cr.lv}`); return; }   if(S.coins<cr.seed*n){ toast("Moedas insuficientes!"); beep(150,.2,"square"); return; }   S.coins-=cr.seed*n; S.seeds[c]=(S.seeds[c]||0)+n; if(!sel) sel=c; beep(500); updateUI(); }
-let packRevealTarget=null; function showPackReveal(c,r,cashText=""){ const el=$("reveal"); if(!el)return; el.classList.remove("hidden"); el.textContent="🎁 Abrindo..."; beep(300,.6,"sawtooth"); setTimeout(()=>{el.innerHTML=`<div><div style="font-size:5rem">${c.e}</div>${c.n}<br><span style="color:${RAR[r]?.[1]||"#e84393"}">${RAR[r]?.[0]||"Especial"}</span><br><b style="display:block;margin-top:14px;font-size:1.15rem">${cashText}</b><br><small>clique para fechar</small></div>`;beep(r==="special"||r==="legendary"||r==="mythic"?1200:700,.4,"triangle");},S.reduce?100:1100); el.onclick=()=>el.classList.add("hidden"); } function openPack(){   if(S.coins<PACK.cost){ toast("Moedas insuficientes!"); return; }   S.coins-=PACK.cost;
+let packRevealTarget=null; function showPackReveal(c,r){ const el=$("reveal"); if(!el)return; el.classList.remove("hidden"); el.textContent="🎁 Abrindo..."; beep(300,.6,"sawtooth"); setTimeout(()=>{el.innerHTML=`<div><div style="font-size:5rem">${c.e}</div>${c.n}<br><span style="color:${RAR[r]?.[1]||"#e84393"}">${RAR[r]?.[0]||"Especial"}</span><br><small>clique para fechar</small></div>`;beep(r==="special"||r==="legendary"||r==="mythic"?1200:700,.4,"triangle");},S.reduce?100:1100); el.onclick=()=>el.classList.add("hidden"); } function openPack(){   if(S.coins<PACK.cost){ toast("Moedas insuficientes!"); return; }   S.coins-=PACK.cost;
    const r=wpick(PACK.odds); const pool=r==="special"?Object.entries(SPECIAL_W):Object.values(CROPS).filter(c=>c.r===r).map(c=>[c.id,1]);
    const id=wpick(pool), c=CROPS[id]; S.seeds[id]=(S.seeds[id]||0)+1; if(!sel) sel=id;
-   const payoutKey=wpick(PACK_MONEY.map(x=>[x[0],x[1]])); const payout=PACK_MONEY.find(x=>x[0]===payoutKey)[2];
-   S.coins+=payout; S.stats.earned=(S.stats.earned||0)+payout;
-   const cashText=payout===7000?"🎉 JACKPOT! +7.000 moedas (lucro líquido: 4.500)":payout===3500?"💰 Prêmio! +3.500 moedas (lucro líquido: 1.000)":"💸 Não veio prêmio em moedas. Você perdeu 2.500 moedas.";
-   if(packRevealTarget && packRevealTarget!=="host") reply(packRevealTarget,{t:"packReveal",crop:{e:c.e,n:c.n},rarity:r,cashText});
-   else showPackReveal(c,r,cashText);
-   packRevealTarget=null; updateUI(); save(); }
+    if(packRevealTarget && packRevealTarget!=="host") reply(packRevealTarget,{t:"packReveal",crop:{e:c.e,n:c.n},rarity:r});
+    else showPackReveal(c,r);
+    packRevealTarget=null; updateUI(); save(); }
 const actions = {   tab:d=>{ tab=d.tab; document.querySelectorAll(".tab").forEach(e=>e.classList.add("hidden")); $("tab-"+tab).classList.remove("hidden");
      document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab)); updateUI(); },   sel:d=>{ sel=d.c; updateUI(); },   buy:d=>buySeed(d.c,+d.n), pack:openPack,   sell:d=>sellKeys([d.k]), sellAll:()=>sellKeys(Object.keys(S.items)),   harvestAll:()=>{ let n=0; F.t.forEach((t,i)=>{ if(t.crop&&t.stage===3){ act({t:"harvest",i,bulk:true}); n++; } }); if(!n) toast("Nada pronto"); },   upg:d=>{ const k=d.w, l=S[k], c=upCost(l); if(l>=MAX_UPG||S.coins<c){ toast("Moedas insuficientes!"); return; } S.coins-=c; S[k]++; beep(700); updateUI(); save(); },   expand:()=>{ if(role==="client"){ toast("Só o host expande a fazenda compartilhada"); return; }
-const d=DIMS[S.size+1]; if(!d){ toast("Tamanho máximo!"); return; }     if(confirm(`Expandir para ${d[0]}x${d[1]} por 💰${money(d[3])}?`)) act({t:"expand"}); },   deliver:d=>deliver(d.id), buyOrder:d=>buyOrderMissing(d.id), }; document.addEventListener("click",e=>{ const b=e.target.closest("[data-a]"); if(b&&actions[b.dataset.a]) actions[b.dataset.a](b.dataset); });
+const d=DIMS[S.size+1]; if(!d){ toast("Tamanho máximo!"); return; }     if(confirm(`Expandir para ${d[0]}x${d[1]} por 💰${money(d[3])}?`)) act({t:"expand"}); },   deliver:d=>deliver(d.id), }; document.addEventListener("click",e=>{ const b=e.target.closest("[data-a]"); if(b&&actions[b.dataset.a]) actions[b.dataset.a](b.dataset); });
    const CLIENTS=["👨‍🍳 Chef Bruno","🧁 Confeitaria Doce Mel","👵 Dona Maria","🍕 Pizzaria Napoli","🧑‍🌾 Seu João","🏪 Mercadinho Sol","🍹 Bar do Zé","🎪 Circo Alegria"]; function genOrder(){   const pool=Object.values(CROPS).filter(c=>c.lv<=S.level&&c.r!=="special"); if(pool.length<1) return;
    const roll=Math.random(), diff=roll<.5?0:roll<.8?1:roll<.95?2:3, n=Math.min(pool.length,diff===0?1:diff===1?2:3);
    const src = diff===3 ? pool.slice().sort((a,b)=>b.sell-a.sell).slice(0,5) : pool;
    const chosen=[]; while(chosen.length<n){ const c=rnd(src); if(!chosen.includes(c)) chosen.push(c); if(src.length<n) break; }   const ramp=1+Math.min(8,Math.floor((S.stats.orders||0)/3)); const budget=[250,900,2600,7000][diff]*(1+S.level/12)*ramp, need={}, value=0;
    chosen.forEach(c=>{ const q=Math.max(1,Math.min(250,Math.max(2,Math.round(budget/chosen.length/c.sell)))); need[c.id]=q; value+=q*c.sell; });
-   const coins=Math.round(value*(1.25+diff*.1));
+   const coins=Math.round(value*(1.3+diff*.15));
    S.orders.push({id:Date.now().toString(36)+Math.floor(Math.random()*999),who:diff===3?"🦄 Cliente Misterioso":rnd(CLIENTS),diff,need,coins,xp:Math.round(coins/5),     seed:Math.random()<.1+diff*.1,exp:diff>=2?Date.now()+600000:0}); }
-const have = c => Object.keys(S.items).filter(k=>k.startsWith(c+"|")).reduce((a,k)=>a+S.items[k],0);
-function orderPlan(o){
-  const picks=[];let directValue=0,complete=true,totalQty=0;
-  for(const [c,q] of Object.entries(o.need)){
-    let remaining=q;totalQty+=q;
-    const ks=Object.keys(S.items).filter(k=>k.startsWith(c+"|")).sort((a,b)=>unitValue(a)-unitValue(b));
-    for(const k of ks){const take=Math.min(remaining,S.items[k]||0);if(take>0){picks.push({key:k,qty:take});directValue+=take*unitValue(k);remaining-=take;}if(!remaining)break;}
-    if(remaining>0)complete=false;
-  }
-  return {picks,directValue,complete,totalQty};
-}
-function orderPayout(o){const plan=orderPlan(o);return plan.complete?Math.max(o.coins,Math.ceil(plan.directValue*1.25)):o.coins;}
-function orderXp(o){const qty=Object.values(o.need).reduce((a,b)=>a+b,0);return Math.max(o.xp,Math.ceil(qty*.75));}
-function orderBuyCost(o){return Object.entries(o.need).reduce((sum,[c,q])=>sum+Math.max(0,q-have(c))*Math.ceil(CROPS[c].sell*sellMul()*marketMul(c)*1.5),0);}
-function buyOrderMissing(id){
-  const o=S.orders.find(x=>x.id===id);if(!o){toast("Essa encomenda não existe mais.");return false;}
-  const missing=Object.entries(o.need).map(([c,q])=>[c,Math.max(0,q-have(c))]).filter(x=>x[1]>0);
-  if(!missing.length){toast("Você já tem todos os itens dessa encomenda.");return false;}
-  const cost=orderBuyCost(o);if(S.coins<cost){toast(`Faltam moedas. Comprar os itens custa 💰${money(cost)}.`);return false;}
-  S.coins-=cost;missing.forEach(([c,q])=>addItem(c,"normal",1,q));
-  toast(`Itens comprados para a encomenda por 💰${money(cost)}.`);updateUI();save();return true;
-}
-function deliver(id){
-  const idx=S.orders.findIndex(o=>o.id===id);if(idx<0)return;const o=S.orders[idx];const plan=orderPlan(o);
-  if(!plan.complete){toast("Faltam itens!");return;}
-  const payout=Math.max(o.coins,Math.ceil(plan.directValue*1.25)),xp=orderXp(o);
-  S.orders.splice(idx,1);
-  for(const pick of plan.picks){S.items[pick.key]-=pick.qty;if(S.items[pick.key]<=0)delete S.items[pick.key];}
-  S.coins+=payout;S.stats.orders++;S.stats.earned+=payout;addXp(xp);beep(800,.25,"triangle");
-  let extra="";if(o.seed){const pool=Object.values(CROPS).filter(c=>c.r!=="special"&&c.lv<=S.level+3);const c=rnd(pool);S.seeds[c.id]=(S.seeds[c.id]||0)+3;extra=` + 3 sementes de ${c.n}`;}
-  toast(`Encomenda entregue! 💰${money(payout)} ⭐${xp}${extra}`);updateUI();save();
-} setInterval(()=>{ if(role==="client")return; const now=Date.now(); S.orders=S.orders.filter(o=>!o.exp||o.exp>now); if(S.orders.length<5&&Math.random()<.35){ genOrder(); if(tab==="orders") updateUI(); } },10000); while(S.orders.length<3) genOrder();
+const have = c => Object.keys(S.items).filter(k=>k.startsWith(c+"|")).reduce((a,k)=>a+S.items[k],0); function deliver(id){   const idx=S.orders.findIndex(o=>o.id===id); if(idx<0) return; const o=S.orders[idx];
+   if(!Object.entries(o.need).every(([c,q])=>have(c)>=q)){ toast("Faltam itens!"); return; }   S.orders.splice(idx,1);
+    for(const [c,q] of Object.entries(o.need)){     let r=q; const ks=Object.keys(S.items).filter(k=>k.startsWith(c+"|")).sort((a,b)=>unitValue(a)-unitValue(b));
+     for(const k of ks){ const t=Math.min(r,S.items[k]); S.items[k]-=t; r-=t; if(S.items[k]<=0) delete S.items[k]; if(!r) break; }   }   S.coins+=o.coins; S.stats.orders++; S.stats.earned+=o.coins; addXp(o.xp); beep(800,.25,"triangle");
+   let extra=""; if(o.seed){ const pool=Object.values(CROPS).filter(c=>c.r!=="special"&&c.lv<=S.level+3); const c=rnd(pool); S.seeds[c.id]=(S.seeds[c.id]||0)+3; extra=` + 3 sementes de ${c.n}`; }   toast(`Encomenda entregue! 💰${money(o.coins)} ⭐${o.xp}${extra}`); updateUI(); save(); } setInterval(()=>{ if(role==="client")return; const now=Date.now(); S.orders=S.orders.filter(o=>!o.exp||o.exp>now); if(S.orders.length<5&&Math.random()<.35){ genOrder(); if(tab==="orders") updateUI(); } },10000); while(S.orders.length<3) genOrder();
    function updateHud(){   const m=myBook; $("comboBox").textContent=m.cb?`🔥 Combo x${m.cb} (${comboMult(m.cb).toFixed(2)}x)`:"Combo: 0"; $("comboBox").classList.toggle("hot",m.cb>0);
    $("fzfill").style.width=(m.fl>0?m.fl/FZ_MS*100:Math.min(100,m.hc/FZ_NEED*100))+"%";
    $("fztxt").textContent=m.fl>0?`ATIVO ${Math.ceil(m.fl/1000)}s`:`${m.hc}/${FZ_NEED}`;
@@ -226,7 +196,7 @@ function updateUI(){   $("coins").textContent=money(S.coins); $("lvl").textConte
    ({shop:renderShop,bag:renderBag,orders:renderOrders,market:renderMarket,book:renderBook,cfg:renderCfg,mp:renderPlayers})[tab]();
    players[myId]=Object.assign(players[myId]||{},{lv:S.level,coins:S.coins,hv:S.stats.harvested}); }
 function renderShop(){   let h=`<h3>⬆ Melhorias</h3>`+[["speed","⚡ Crescimento"],["bonus","💎 Bônus de venda"]].map(([k,n])=>     `<div class="item"><span>${n} nv ${S[k]}/${MAX_UPG}</span><button class="small" data-a="upg" data-w="${k}" ${S[k]>=MAX_UPG||S.coins<upCost(S[k])?"disabled":""}>${S[k]>=MAX_UPG?"MAX":"💰"+money(upCost(S[k]))}</button></div>`).join("");
-   h+=`<h3>🎁 Semente Misteriosa — 💰${money(PACK.cost)}</h3><div class="item"><small>Fruta surpresa + aposta em moedas: 65% sem prêmio (perde 2.500), 25% recebe 3.500 e 10% recebe 7.000. Chances de fruta: ${PACK.odds.map(o=>`${RAR[o[0]][0]} ${o[1]}%`).join(" · ")}.</small><button class="small" data-a="pack" ${S.coins<PACK.cost?"disabled":""}>Abrir</button></div>`;
+   h+=`<h3>🎁 Semente Misteriosa — 💰${PACK.cost}</h3><div class="item"><small>Chances: ${PACK.odds.map(o=>`${RAR[o[0]][0]} ${o[1]}%`).join(" · ")}. Especiais (incluindo 🐲) só saem aqui.</small><button class="small" data-a="pack" ${S.coins<PACK.cost?"disabled":""}>Abrir</button></div>`;
    for(const r of Object.keys(RAR)){     const list=Object.values(CROPS).filter(c=>c.r===r&&c.seed>0); if(!list.length) continue;
      h+=`<div class="rar" style="--rc:${RAR[r][1]}">${RAR[r][0]}</div>`;
      list.forEach(c=>{ const lk=S.level<c.lv || (c.biome && (!S.unlockedBiomes || !S.unlockedBiomes.includes(c.biome) || S.activeBiome!==c.biome));
@@ -235,11 +205,8 @@ function renderShop(){   let h=`<h3>⬆ Melhorias</h3>`+[["speed","⚡ Crescimen
 function renderBag(){   const ks=Object.keys(S.items).sort((a,b)=>unitValue(b)-unitValue(a));
    $("tab-bag").innerHTML=`<h3>🎒 Colheita (${invTotal()})</h3>`+(ks.map(k=>{ const {c,m,x}=parseKey(k), cr=CROPS[c];
      return `<div class="item"><span>${cr.e}${MUT[m].i} ${cr.n}${m!=="normal"?" "+MUT[m].n:""} x${S.items[k]}<br><small>bônus ${x.toFixed(2)}x · 💰${money(unitValue(k))} cada</small></span><button class="small" data-a="sell" data-k="${k}">Vender</button></div>`; }).join("")||"<p>Vazia.</p>")+     `<h3>🌰 Sementes</h3>`+(Object.keys(S.seeds).filter(c=>S.seeds[c]>0&&CROPS[c]).map(c=>`${CROPS[c].e} x${S.seeds[c]}`).join(" &nbsp; ")||"Nenhuma"); }
-function renderOrders(){ $("tab-orders").innerHTML=`<h3>📋 Encomendas</h3><p class="hint">Comprar faltantes adiciona as frutas diretamente à mochila. O preço é 150% do valor de venda, então não dá para lucrar comprando e entregando.</p>`+(S.orders.map(o=>{
-     const ok=Object.entries(o.need).every(([c,q])=>have(c)>=q),payout=orderPayout(o),xp=orderXp(o),buyCost=orderBuyCost(o),missing=!ok;
-     return `<div class="item order-item" style="--rc:${["#7f8c8d","#2980b9","#8e44ad","#e84393"][o.diff]}"><span class="order-info"><b>${esc(o.who)}</b><br>`+Object.entries(o.need).map(([c,q])=>`${CROPS[c].e} ${Math.min(have(c),q)}/${q}`).join(" ")+
-       `<br><small>💰${money(payout)} ⭐${xp}${o.seed?" 🎁 sementes":""}${o.exp?` · <span class="cd" data-exp="${o.exp}"></span>`:""}</small></span><span class="order-buttons"><button class="small" data-a="buyOrder" data-id="${o.id}" ${!missing||S.coins<buyCost?"disabled":""} title="Comprar todos os itens que faltam">🛒 ${missing?"Comprar faltantes · "+money(buyCost):"Itens completos"}</button><button class="small" data-a="deliver" data-id="${o.id}" ${ok?"":"disabled"}>Entregar</button></span></div>`;
-   }).join("")||"<p>Nenhum cliente agora...</p>"); }
+function renderOrders(){   $("tab-orders").innerHTML=`<h3>📋 Encomendas</h3>`+(S.orders.map(o=>{ const ok=Object.entries(o.need).every(([c,q])=>have(c)>=q);
+     return `<div class="item" style="--rc:${["#7f8c8d","#2980b9","#8e44ad","#e84393"][o.diff]}"><span><b>${esc(o.who)}</b><br>`+Object.entries(o.need).map(([c,q])=>`${CROPS[c].e} ${Math.min(have(c),q)}/${q}`).join(" ")+       `<br><small>💰${money(o.coins)} ⭐${o.xp}${o.seed?" 🎁 sementes":""}${o.exp?` · <span class="cd" data-exp="${o.exp}"></span>`:""}</small></span><button class="small" data-a="deliver" data-id="${o.id}" ${ok?"":"disabled"}>Entregar</button></div>`; }).join("")||"<p>Nenhum cliente agora...</p>"); }
 function renderMarket(){   $("tab-market").innerHTML=`<h3>🔥 Mercado</h3><p>${mk.crop?`<b>${CROPS[mk.crop].e} ${CROPS[mk.crop].n}</b> vale 2x por <span class="cd" data-left="${mk.left}" data-t="${Date.now()}"></span>`:"Nenhum produto em alta agora. A cada 2 minutos uma planta entra em alta."}</p>   <h3>🌦️ Clima atual</h3><p>${WEATHER[wk]}</p><p class="hint">Chuva: 2x crescimento. Neve: mais mutação congelada. Tempestade: elétrica. Arco-íris: mutações raras. Meteoros: colheitas valem 4x (registrado no item). Bônus de crescimento é limitado a ${GROW_CAP}x e o de venda por colheita a ${MULT_CAP}x.</p>`; }
 function renderBook(){   const all=Object.values(CROPS); let got=0; const muts=Object.keys(MUT);
    all.forEach(c=>muts.forEach(m=>{ if(S.disc[c.id+"|"+m]) got++; }));
@@ -264,7 +231,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
      peer.on("error",e=>{ if(e.type==="unavailable-id"){ peer.destroy(); go(); } else setStatus("Erro: "+e.type,"bad"); });
      peer.on("connection",conn=>{       if(Object.keys(conns).length>=9){ conn.on("open",()=>conn.close()); return; }       conn.on("open",()=>{ conns[conn.peer]=conn; });
        conn.on("data",m=>{         if(!m||typeof m!=="object") return;
-         if(m.t==="hello"){ if(Number(m.version)!==VER){conn.send({t:"versionMismatch",required:VER});setTimeout(()=>conn.close(),150);return;} const used=Object.values(players).map(p=>p.color);
+         if(m.t==="hello"){ const used=Object.values(players).map(p=>p.color);
            players[conn.peer]={name:String(m.name).slice(0,14),color:COLORS.find(c=>!used.includes(c))||COLORS[0],lv:1,coins:0,hv:0,title:""}; bk(conn.peer);
            pushPlayers(); conn.send(farmMsg()); const j=players[conn.peer].name+" entrou"; addChat("Sala","#888",j); broadcast({t:"chatmsg",name:"Sala",color:"#888",text:j});
          } else if(!players[conn.peer]) return;
@@ -284,7 +251,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
    }; go(); }; $("joinBtn").onclick=()=>$("joinArea").classList.toggle("hidden"); $("connectBtn").onclick=()=>{   if(typeof Peer==="undefined"){ toast("PeerJS não carregou (sem internet?)"); return; }   const code=$("codeInput").value.trim().toUpperCase(); if(code.length!==4){ toast("Digite o código de 4 letras"); return; }   resetNet(); readName(); role="client"; setStatus("Conectando..."); peer=new Peer();
    peer.on("open",id=>{ myId=id; hostConn=peer.connect("gag-"+code,{reliable:true});
      const to=setTimeout(()=>{ if(!hostConn.open){ setStatus("Não encontrou a sala","bad"); resetNet(); } },8000);
-     hostConn.on("open",()=>{ clearTimeout(to); hostConn.send({t:"hello",name:S.name,version:VER}); setStatus("Conectado à sala "+code,"ok"); $("leaveBtn").classList.remove("hidden"); $("createBtn").disabled=$("joinBtn").disabled=true; $("joinArea").classList.add("hidden"); });
+     hostConn.on("open",()=>{ clearTimeout(to); hostConn.send({t:"hello",name:S.name}); setStatus("Conectado à sala "+code,"ok"); $("leaveBtn").classList.remove("hidden"); $("createBtn").disabled=$("joinBtn").disabled=true; $("joinArea").classList.add("hidden"); });
      hostConn.on("data",m=>{ if(m&&m.t) handle(m); });
      hostConn.on("close",()=>{ toast("Host desconectou"); resetNet(); }); });
    peer.on("error",e=>setStatus(e.type==="peer-unavailable"?"Sala não existe":"Erro: "+e.type,"bad")); }; $("leaveBtn").onclick=resetNet; $("copyBtn").onclick=()=>{ navigator.clipboard&&navigator.clipboard.writeText($("roomCode").textContent); toast("Código copiado!"); }; function sendChat(){ const t=$("chatInput").value.trim(); if(!t) return; $("chatInput").value="";
@@ -850,7 +817,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     const labels={mole:"🐹 Toupeira! Clique para pegar!",rabbit:"🐰 Coelho! Clique rápido!",balloon:"🎈 Balão misterioso!"};
     worldEvent={kind,ends:Date.now()+9000};
     eventButton.textContent=labels[kind]; eventButton.classList.remove("hidden");
-    eventButton.style.left="50%"; eventButton.style.top="12px"; eventButton.style.transform="translateX(-50%)";
+    eventButton.style.left=(12+Math.random()*60)+"%"; eventButton.style.top=(20+Math.random()*45)+"%";
     setTimeout(()=>{ if(worldEvent&&Date.now()>=worldEvent.ends){worldEvent=null;eventButton.classList.add("hidden");}},9100);
   }
   eventButton?.addEventListener("click",()=>{
@@ -1224,7 +1191,6 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
         case "upgrade": {const k=p.which;if(!["speed","bonus"].includes(k)){fail("Melhoria inválida.");return;}const cost=upCost(S[k]);if(S[k]>=MAX_UPG||S.coins<cost){fail("Saldo insuficiente ou melhoria no máximo.");return;}S.coins-=cost;S[k]++;toast("Melhoria comprada com moedas da fazenda!");break;}
         case "expand": doExpand();break;
         case "deliver": deliver(String(p.id||""));break;
-        case "buyOrder": buyOrderMissing(String(p.id||""));break;
         case "egg": buyEgg(p.tier==="rare"?"rare":"common");break;
         case "biome": unlockBiome(String(p.id||""));break;
         case "structureBuy": buyStructure(String(p.kind||""));break;
@@ -1266,8 +1232,6 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
   openPack=function(){if(role==="client")return sendRoomCommand("pack");const r=openPackBeforeCoop();if(role==="host")publishSharedState();return r;};
   const deliverBeforeCoop=deliver;
   deliver=function(id){if(role==="client")return sendRoomCommand("deliver",{id});const before=S.stats.orders,r=deliverBeforeCoop(id);if(role==="host"&&S.stats.orders!==before)publishSharedState();return r;};
-  const buyOrderBeforeCoop=buyOrderMissing;
-  buyOrderMissing=function(id){if(role==="client")return sendRoomCommand("buyOrder",{id});const r=buyOrderBeforeCoop(id);if(role==="host"&&r)publishSharedState();return r;};
   const buyEggBeforeCoop=buyEgg;
   buyEgg=function(tier){if(role==="client")return sendRoomCommand("egg",{tier});const r=buyEggBeforeCoop(tier);if(role==="host")publishSharedState();return r;};
   const unlockBiomeBeforeCoop=unlockBiome;
@@ -1297,7 +1261,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     if(role==="client")return sendRoomCommand("expand");
     if(confirm(`Expandir para ${d[0]}x${d[1]} por 💰${money(d[3])}?`))doExpand();
   };
-  actions.pack=()=>{if(role==="client")return sendRoomCommand("pack");return openPack();};actions.buy=d=>buySeed(d.c,+d.n);actions.sell=d=>sellKeys([d.k]);actions.sellAll=()=>sellKeys(Object.keys(S.items));actions.buyOrder=d=>buyOrderMissing(d.id);
+  actions.pack=()=>{if(role==="client")return sendRoomCommand("pack");return openPack();};actions.buy=d=>buySeed(d.c,+d.n);actions.sell=d=>sellKeys([d.k]);actions.sellAll=()=>sellKeys(Object.keys(S.items));
   actions.harvestAll=()=>{if(role==="client"){let count=0;F.t.forEach((t,i)=>{if(t.crop&&t.stage===3){act({t:"harvest",i,bulk:true});count++;}});if(!count)toast("Nada pronto para colher.");return;}let count=0;F.t.forEach((t,i)=>{if(t.crop&&t.stage===3){act({t:"harvest",i,bulk:true});count++;}});if(!count)toast("Nada pronto para colher.");};
   actions.egg=d=>buyEgg(d.tier);actions.biome=d=>unlockBiome(d.id);actions.structureBuy=d=>buyStructure(d.k);actions.recipe=d=>startRecipe(d.k);
   actions.missionClaim=d=>claimMission(d.id);actions.spin=spinDaily;actions.skill=d=>upgradeSkill(d.k);actions.petEquip=d=>equipPet(d.id);actions.resetSkills=resetSkills;
