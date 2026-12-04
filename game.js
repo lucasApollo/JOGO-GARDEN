@@ -1,7 +1,8 @@
 "use strict";
   const $ = id => document.getElementById(id); const VER = 3, KEY = "gag-save-v3", OLD = "gag-save"; const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); const rnd = a => a[Math.floor(Math.random()*a.length)];
    const COLORS = ["#e74c3c","#3498db","#f1c40f","#9b59b6","#e67e22"]; const RAR = {common:["Comum","#7f8c8d"],uncommon:["Incomum","#27ae60"],rare:["Rara","#2980b9"],epic:["Épica","#8e44ad"],legendary:["Lendária","#e67e22"],mythic:["Mítica","#6c5ce7"],special:["Especial","#e84393"]};
-  const RAW = [ ["carrot","🥕","Cenoura",5,14,6,1,"common"],["potato","🥔","Batata",8,23,8,1,"common"], ["tomato","🍅","Tomate",15,42,12,2,"common"],["lettuce","🥬","Alface",12,36,10,2,"common"], ["cucumber","🥒","Pepino",25,75,15,3,"uncommon"],["berry","🍓","Morango",30,95,20,3,"uncommon"], ["grape","🍇","Uva",40,125,20,4,"uncommon"],["corn","🌽","Milho",60,210,30,4,"uncommon"], ["eggplant","🍆","Berinjela",55,175,25,5,"uncommon"],["melon","🍉","Melancia",150,540,50,5,"rare"], ["pepper","🫑","Pimentão",90,310,32,6,"rare"],["pumpkin","🎃","Abóbora",100,340,35,7,"rare"], ["onion","🧅","Cebola",130,450,40,8,"rare"],["pineapple","🍍","Abacaxi",220,780,55,10,"epic"], ["coconut","🥥","Coco",350,1300,70,12,"epic"],["broccoli","🥦","Brócolis",450,1700,80,14,"epic"], ["avocado","🥑","Abacate",600,2400,90,16,"legendary"],["pitaya","🪷","Pitaya",800,3300,100,18,"legendary"], ["coffee","☕","Café",1000,4200,110,20,"legendary"],["cacao","🍫","Cacau",1500,6500,130,22,"legendary"],  ["rainbowflower","🌈","Flor Arco-íris",0,2500,90,1,"special"],["mushroom","🍄","Cogumelo Mágico",0,3500,100,1,"special"], ["goldapple","🍎","Maçã Dourada",0,5000,120,1,"special"],["crystal","💎","Flor de Cristal",0,7000,150,1,"special"], ["dragon","🐲","Planta Dragão",0,20000,200,1,"special"], ["moonflower","🌙","Flor da Lua",2500,12000,180,25,"mythic"], ["starfruit","⭐","Fruta Estelar",4000,22000,210,27,"mythic"], ["cosmicpumpkin","🎃","Abóbora Cósmica",6500,36000,240,30,"mythic"]]; const CROPS = {}; RAW.forEach(r => CROPS[r[0]] = {id:r[0],e:r[1],n:r[2],seed:r[3],sell:r[4],grow:r[5]*1000,lv:r[6],r:r[7]}); ["moonflower","starfruit","cosmicpumpkin"].forEach(k => CROPS[k].biome="moon"); const SPECIAL_W = {rainbowflower:30,mushroom:28,goldapple:24,crystal:13,dragon:5}; const MUT = {normal:{n:"Normal",x:1,i:""},gold:{n:"Dourada",x:3,i:"✨"},rainbow:{n:"Arco-íris",x:5,i:"🌈"},frozen:{n:"Congelada",x:4,i:"🧊"},giant:{n:"Gigante",x:6,i:"🦣"},electric:{n:"Elétrica",x:2,i:"⚡"}}; const WEATHER = {sun:"☀️ Sol",rain:"🌧️ Chuva (crescimento 2x)",storm:"⛈️ Tempestade (mutação elétrica)",snow:"❄️ Neve (mutação congelada)",fog:"🌫️ Neblina",rainbow:"🌈 Arco-íris (mutações raras)",meteor:"☄️ Meteoros (colheitas valem 4x)"}; const WPOOL = [["rain",30],["storm",15],["snow",20],["fog",15],["rainbow",12],["meteor",8]]; const DIMS = [[3,3,1,0],[4,4,3,250],[5,5,5,1200],[6,6,8,5000],[8,6,12,20000],[8,8,16,60000],[9,9,20,150000],[10,10,25,400000]];
+  const RAW = [ ["carrot","🥕","Cenoura",5,14,6,1,"common"],["potato","🥔","Batata",8,23,8,1,"common"], ["tomato","🍅","Tomate",15,42,12,2,"common"],["lettuce","🥬","Alface",12,36,10,2,"common"], ["cucumber","🥒","Pepino",25,75,15,3,"uncommon"],["berry","🍓","Morango",30,95,20,3,"uncommon"], ["grape","🍇","Uva",40,125,20,4,"uncommon"],["corn","🌽","Milho",60,210,30,4,"uncommon"], ["eggplant","🍆","Berinjela",55,175,25,5,"uncommon"],["melon","🍉","Melancia",150,540,50,5,"rare"], ["pepper","🫑","Pimentão",90,310,32,6,"rare"],["pumpkin","🎃","Abóbora",100,340,35,7,"rare"], ["onion","🧅","Cebola",130,450,40,8,"rare"],["pineapple","🍍","Abacaxi",220,780,55,10,"epic"], ["coconut","🥥","Coco",350,1300,70,12,"epic"],["broccoli","🥦","Brócolis",450,1700,80,14,"epic"], ["avocado","🥑","Abacate",600,2400,90,16,"legendary"],["pitaya","🪷","Pitaya",800,3300,100,18,"legendary"], ["coffee","☕","Café",1000,4200,110,20,"legendary"],["cacao","🍫","Cacau",1500,6500,130,22,"legendary"],  ["rainbowflower","🌈","Flor Arco-íris",0,2500,90,1,"special"],["mushroom","🍄","Cogumelo Mágico",0,3500,100,1,"special"], ["goldapple","🍎","Maçã Dourada",0,5000,120,1,"special"],["crystal","💎","Flor de Cristal",0,7000,150,1,"special"], ["dragon","🐲","Planta Dragão",0,20000,200,1,"special"], ["moonflower","🌙","Flor da Lua",2500,12000,180,25,"mythic"], ["starfruit","⭐","Fruta Estelar",4000,22000,210,27,"mythic"], ["cosmicpumpkin","🪐","Abóbora Cósmica",6500,36000,240,30,"mythic"],
+  ["orange","🍊","Laranja",180,620,48,9,"rare"],["tangerine","🍊","Bergamota",210,720,52,10,"rare"],["kiwi","🥝","Kiwi",280,980,60,11,"epic"],["blackberry","🫐","Amora",320,1150,65,12,"epic"],["apple","🍎","Maçã",240,850,58,10,"rare"],["pear","🍐","Pera",260,920,60,11,"rare"],["banana","🍌","Banana",300,1050,62,12,"epic"],["cherry","🍒","Cereja",380,1450,70,14,"epic"],["peach","🍑","Pêssego",420,1600,75,15,"epic"],["lemon","🍋","Limão",160,560,45,8,"rare"],["papaya","🧡","Mamão",500,1900,82,16,"epic"],["mango","🥭","Manga",650,2500,90,18,"legendary"],["watermelongold","🍈","Melão Dourado",1200,5200,115,22,"legendary"],["dragonfruit","🐉","Fruta-dragão",1800,8000,140,25,"mythic"],["blueberry","🫐","Mirtilo",550,2100,85,17,"epic"],["raspberry","🍇","Framboesa",460,1750,78,15,"epic"],["starberry","🌟","Morango Estelar",3200,16000,190,28,"mythic"],["cloudberry","☁️","Amora Celeste",4200,21000,210,30,"mythic"],["fireapple","🔥","Maçã Flamejante",5000,26000,225,32,"mythic"],["moonmelon","🌕","Melancia Lunar",5800,31000,235,34,"mythic"]]; const CROPS = {}; RAW.forEach(r => CROPS[r[0]] = {id:r[0],e:r[1],n:r[2],seed:r[3],sell:r[4],grow:r[5]*1000,lv:r[6],r:r[7]}); ["moonflower","starfruit","cosmicpumpkin"].forEach(k => CROPS[k].biome="moon"); const SPECIAL_W = {rainbowflower:30,mushroom:28,goldapple:24,crystal:13,dragon:5}; const MUT = {normal:{n:"Normal",x:1,i:""},gold:{n:"Dourada",x:3,i:"✨"},rainbow:{n:"Arco-íris",x:5,i:"🌈"},frozen:{n:"Congelada",x:4,i:"🧊"},giant:{n:"Gigante",x:6,i:"🦣"},electric:{n:"Elétrica",x:2,i:"⚡"}}; const WEATHER = {sun:"☀️ Sol",rain:"🌧️ Chuva (crescimento 2x)",storm:"⛈️ Tempestade (mutação elétrica)",snow:"❄️ Neve (mutação congelada)",fog:"🌫️ Neblina",rainbow:"🌈 Arco-íris (mutações raras)",meteor:"☄️ Meteoros (colheitas valem 4x)"}; const WPOOL = [["rain",30],["storm",15],["snow",20],["fog",15],["rainbow",12],["meteor",8]]; const DIMS = [[3,3,1,0],[4,4,3,250],[5,5,5,1200],[6,6,8,5000],[8,6,12,20000],[8,8,16,60000],[9,9,20,150000],[10,10,25,400000],[12,12,30,750000],[15,15,35,1500000],[18,18,40,3000000],[20,20,45,6000000]];
   const PACK = {cost:400,odds:[["common",55],["uncommon",25],["rare",12],["epic",5],["legendary",2.4],["special",0.6]]}; const MAX_UPG = 8, CRIT_MS = 2000, FZ_NEED = 100, FZ_MS = 15000, MULT_CAP = 8, GROW_CAP = 3; const xpNeed = l => Math.round(30*Math.pow(l,1.7)); const comboMult = n => n<=0?1:n===1?1.1:n===2?1.2:n===3?1.5:Math.min(3,1.5+0.25*(n-3)); const upCost = l => Math.round(100*Math.pow(1.8,l)); const wpick = list => { let t=list.reduce((a,b)=>a+b[1],0)*Math.random(); for(const [k,w] of list){ if((t-=w)<=0) return k; } return list[0][0]; };
    const defState = () => ({v:VER,coins:30,seeds:{carrot:10},items:{},speed:0,bonus:0,xp:0,level:1,name:"",color:COLORS[0],   stats:{planted:0,harvested:0,sold:0,earned:0,bestCombo:0,bestSale:0,orders:0},disc:{},orders:[],size:0,sfx:1,reduce:0,time:0}); const mkTile = () => ({crop:null,stage:0,prog:0,grow:0,owner:null,mut:"normal",rdy:0,ra:-1}); const newFarm = (w,h) => ({w,h,t:Array.from({length:w*h},mkTile)}); function migrate(raw){   const s = Object.assign(defState(), raw);
    s.stats = Object.assign(defState().stats, raw.stats||{});
@@ -126,7 +127,7 @@ function doExpand(){   const nx = S.size+1, d = DIMS[nx];
    const dt=250; let ch=false;
    F.t.forEach((t,i)=>{ if(t.crop&&t.stage<3){ t.prog+=dt*growMult(i); const s=t.prog>=t.grow?3:t.prog>=t.grow/2?2:1; if(s!==t.stage){ t.stage=s; if(s===3) t.rdy=Date.now(); ch=true; } } });
    if(wk!=="sun"){ wLeft-=dt; if(wLeft<=0){ wk="sun"; nextW=50000+Math.random()*40000; ch=true; } }   else { nextW-=dt; if(nextW<=0){ wk=wpick(WPOOL); wLeft=(wk==="meteor"||wk==="rainbow"?30000:25000+Math.random()*15000); ch=true; toast("Clima: "+WEATHER[wk]); } }   if(mk.left>0){ mk.left-=dt; if(mk.left<=0){ mk={crop:null,left:0}; ch=true; } }   nextM-=dt; if(nextM<=0){ nextM=120000; const pool=Object.values(CROPS).filter(c=>c.r!=="special"); mk={crop:rnd(pool).id,left:120000}; ch=true; toast(`🔥 ${CROPS[mk.crop].n} em alta! 2x por 2 min`); }   if(++tickN%4===0||ch){ renderFarm(); broadcastFarm(); } },250);
-   function handle(m){   if(m.t==="roomActionError"){toast(m.text||"A ação não pôde ser concluída.");return;} if(m.t==="refund"){ S.seeds[m.crop]=(S.seeds[m.crop]||0)+1; }   else if(m.t==="got"){
+   function handle(m){   if(m.t==="packReveal"){showPackReveal(m.crop||{e:"🎁",n:"Prêmio"},m.rarity||"special");return;} if(m.t==="roomActionError"){toast(m.text||"A ação não pôde ser concluída.");return;} if(m.t==="refund"){ S.seeds[m.crop]=(S.seeds[m.crop]||0)+1; }   else if(m.t==="got"){
      if(!m.sharedApplied){addItem(m.crop,m.mut,m.x);const st=S.stats;st.harvested++;if(m.cb>st.bestCombo)st.bestCombo=m.cb;S.disc[m.crop+"|"+m.mut]=1;addXp(4+Math.floor(CROPS[m.crop].sell/50));}
      const el=tiles[m.i];
      floatText(m.label?`${m.label} x${m.x.toFixed(2)}`:"+1 "+CROPS[m.crop].e, el, m.label?"#ffd54a":"#fff");
@@ -158,20 +159,20 @@ function sellKeys(keys){   let total=0,n=0;
    addXp(Math.ceil(n/2)); beep(900,.2); toast(`Vendeu ${n} itens por 💰${money(total)}`); floatText("+"+money(total),$("coins"),"#ffd54a"); updateUI(); save(); }
 function buySeed(c,n){   const cr=CROPS[c]; if(!cr||cr.r==="special"||cr.seed<=0) return;
    if(S.level<cr.lv){ toast(`Requer nível ${cr.lv}`); return; }   if(S.coins<cr.seed*n){ toast("Moedas insuficientes!"); beep(150,.2,"square"); return; }   S.coins-=cr.seed*n; S.seeds[c]=(S.seeds[c]||0)+n; if(!sel) sel=c; beep(500); updateUI(); }
-function openPack(){   if(S.coins<PACK.cost){ toast("Moedas insuficientes!"); return; }   S.coins-=PACK.cost;
+let packRevealTarget=null; function showPackReveal(c,r){ const el=$("reveal"); if(!el)return; el.classList.remove("hidden"); el.textContent="🎁 Abrindo..."; beep(300,.6,"sawtooth"); setTimeout(()=>{el.innerHTML=`<div><div style="font-size:5rem">${c.e}</div>${c.n}<br><span style="color:${RAR[r]?.[1]||"#e84393"}">${RAR[r]?.[0]||"Especial"}</span><br><small>clique para fechar</small></div>`;beep(r==="special"||r==="legendary"||r==="mythic"?1200:700,.4,"triangle");},S.reduce?100:1100); el.onclick=()=>el.classList.add("hidden"); } function openPack(){   if(S.coins<PACK.cost){ toast("Moedas insuficientes!"); return; }   S.coins-=PACK.cost;
    const r=wpick(PACK.odds); const pool=r==="special"?Object.entries(SPECIAL_W):Object.values(CROPS).filter(c=>c.r===r).map(c=>[c.id,1]);
    const id=wpick(pool), c=CROPS[id]; S.seeds[id]=(S.seeds[id]||0)+1; if(!sel) sel=id;
-    const el=$("reveal"); el.classList.remove("hidden"); el.textContent="🎁 Abrindo..."; beep(300,.6,"sawtooth");
-   setTimeout(()=>{ el.innerHTML=`<div><div style="font-size:5rem">${c.e}</div>${c.n}<br><span style="color:${RAR[r][1]}">${RAR[r][0]}</span><br><small>clique para fechar</small></div>`; beep(r==="special"||r==="legendary"?1200:700,.4,"triangle"); },S.reduce?100:1100);
-   el.onclick=()=>el.classList.add("hidden"); updateUI(); save(); }
+    if(packRevealTarget && packRevealTarget!=="host") reply(packRevealTarget,{t:"packReveal",crop:{e:c.e,n:c.n},rarity:r});
+    else showPackReveal(c,r);
+    packRevealTarget=null; updateUI(); save(); }
 const actions = {   tab:d=>{ tab=d.tab; document.querySelectorAll(".tab").forEach(e=>e.classList.add("hidden")); $("tab-"+tab).classList.remove("hidden");
      document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab)); updateUI(); },   sel:d=>{ sel=d.c; updateUI(); },   buy:d=>buySeed(d.c,+d.n), pack:openPack,   sell:d=>sellKeys([d.k]), sellAll:()=>sellKeys(Object.keys(S.items)),   harvestAll:()=>{ let n=0; F.t.forEach((t,i)=>{ if(t.crop&&t.stage===3){ act({t:"harvest",i,bulk:true}); n++; } }); if(!n) toast("Nada pronto"); },   upg:d=>{ const k=d.w, l=S[k], c=upCost(l); if(l>=MAX_UPG||S.coins<c){ toast("Moedas insuficientes!"); return; } S.coins-=c; S[k]++; beep(700); updateUI(); save(); },   expand:()=>{ if(role==="client"){ toast("Só o host expande a fazenda compartilhada"); return; }
 const d=DIMS[S.size+1]; if(!d){ toast("Tamanho máximo!"); return; }     if(confirm(`Expandir para ${d[0]}x${d[1]} por 💰${money(d[3])}?`)) act({t:"expand"}); },   deliver:d=>deliver(d.id), }; document.addEventListener("click",e=>{ const b=e.target.closest("[data-a]"); if(b&&actions[b.dataset.a]) actions[b.dataset.a](b.dataset); });
    const CLIENTS=["👨‍🍳 Chef Bruno","🧁 Confeitaria Doce Mel","👵 Dona Maria","🍕 Pizzaria Napoli","🧑‍🌾 Seu João","🏪 Mercadinho Sol","🍹 Bar do Zé","🎪 Circo Alegria"]; function genOrder(){   const pool=Object.values(CROPS).filter(c=>c.lv<=S.level&&c.r!=="special"); if(pool.length<1) return;
    const roll=Math.random(), diff=roll<.5?0:roll<.8?1:roll<.95?2:3, n=Math.min(pool.length,diff===0?1:diff===1?2:3);
    const src = diff===3 ? pool.slice().sort((a,b)=>b.sell-a.sell).slice(0,5) : pool;
-   const chosen=[]; while(chosen.length<n){ const c=rnd(src); if(!chosen.includes(c)) chosen.push(c); if(src.length<n) break; }   const budget=[150,500,1500,4000][diff]*(1+S.level/10), need={}; let value=0;
-   chosen.forEach(c=>{ const q=Math.max(1,Math.min(30,Math.round(budget/chosen.length/c.sell))); need[c.id]=q; value+=q*c.sell; });
+   const chosen=[]; while(chosen.length<n){ const c=rnd(src); if(!chosen.includes(c)) chosen.push(c); if(src.length<n) break; }   const ramp=1+Math.min(8,Math.floor((S.stats.orders||0)/3)); const budget=[250,900,2600,7000][diff]*(1+S.level/12)*ramp, need={}, value=0;
+   chosen.forEach(c=>{ const q=Math.max(1,Math.min(250,Math.max(2,Math.round(budget/chosen.length/c.sell)))); need[c.id]=q; value+=q*c.sell; });
    const coins=Math.round(value*(1.3+diff*.15));
    S.orders.push({id:Date.now().toString(36)+Math.floor(Math.random()*999),who:diff===3?"🦄 Cliente Misterioso":rnd(CLIENTS),diff,need,coins,xp:Math.round(coins/5),     seed:Math.random()<.1+diff*.1,exp:diff>=2?Date.now()+600000:0}); }
 const have = c => Object.keys(S.items).filter(k=>k.startsWith(c+"|")).reduce((a,k)=>a+S.items[k],0); function deliver(id){   const idx=S.orders.findIndex(o=>o.id===id); if(idx<0) return; const o=S.orders[idx];
@@ -228,7 +229,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
    const go=()=>{     const code=randCode(); peer=new Peer("gag-"+code);
      peer.on("open",()=>{ $("roomCode").textContent=code; $("roomArea").classList.remove("hidden"); $("leaveBtn").classList.remove("hidden"); $("createBtn").disabled=$("joinBtn").disabled=true; setStatus("Sala aberta! Passe o código ao amigo","ok"); });
      peer.on("error",e=>{ if(e.type==="unavailable-id"){ peer.destroy(); go(); } else setStatus("Erro: "+e.type,"bad"); });
-     peer.on("connection",conn=>{       if(Object.keys(conns).length>=4){ conn.on("open",()=>conn.close()); return; }       conn.on("open",()=>{ conns[conn.peer]=conn; });
+     peer.on("connection",conn=>{       if(Object.keys(conns).length>=9){ conn.on("open",()=>conn.close()); return; }       conn.on("open",()=>{ conns[conn.peer]=conn; });
        conn.on("data",m=>{         if(!m||typeof m!=="object") return;
          if(m.t==="hello"){ const used=Object.values(players).map(p=>p.color);
            players[conn.peer]={name:String(m.name).slice(0,14),color:COLORS.find(c=>!used.includes(c))||COLORS[0],lv:1,coins:0,hv:0,title:""}; bk(conn.peer);
@@ -287,7 +288,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
   for (const [k,v] of Object.entries(EXTRA_DEFAULTS)) {
     if (S[k] === undefined || S[k] === null) S[k] = v === null ? null : (Array.isArray(v) ? [...v] : (typeof v === "object" ? {...v} : v));
   }
-  S.skills = Object.assign({alchemist:0,tycoon:0,botanist:0}, S.skills || {});
+  S.skills = Object.assign({alchemist:0,tycoon:0,botanist:0,harvester:0,gardener:0,merchant:0,meteorologist:0,petmaster:0,explorer:0,botanistPlus:0,logistics:0,rainDancer:0}, S.skills || {});
   S.structureItems = Object.assign({irrigator:0,scarecrow:0,flower:0,fountain:0}, S.structureItems || {});
   S.unlockedBiomes = Array.isArray(S.unlockedBiomes) ? S.unlockedBiomes : ["garden"];
   if (!S.unlockedBiomes.includes("garden")) S.unlockedBiomes.unshift("garden");
@@ -303,12 +304,30 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     {id:"bee",name:"Abelha",emoji:"🐝",rarity:"Comum",weight:45,ability:"Acelera o crescimento em 5% por nível."},
     {id:"dog",name:"Cachorro",emoji:"🐶",rarity:"Comum",weight:30,ability:"Encontra moedas periodicamente."},
     {id:"frog",name:"Sapo",emoji:"🐸",rarity:"Raro",weight:18,ability:"Aumenta a chance de mutação durante a chuva."},
-    {id:"owl",name:"Coruja",emoji:"🦉",rarity:"Épico",weight:7,ability:"Concede 20% mais experiência."}
+    {id:"owl",name:"Coruja",emoji:"🦉",rarity:"Épico",weight:7,ability:"Concede 20% mais experiência."},
+    {id:"cat",name:"Gato",emoji:"🐱",rarity:"Comum",weight:28,ability:"Encontra sementes extras ocasionalmente."},
+    {id:"rabbit",name:"Coelho",emoji:"🐰",rarity:"Comum",weight:25,ability:"Aumenta a chance de colheita dupla."},
+    {id:"fox",name:"Raposa",emoji:"🦊",rarity:"Raro",weight:16,ability:"Aumenta o valor de venda em 3% por nível."},
+    {id:"turtle",name:"Tartaruga",emoji:"🐢",rarity:"Raro",weight:14,ability:"Reduz efeitos negativos do clima."},
+    {id:"parrot",name:"Papagaio",emoji:"🦜",rarity:"Épico",weight:9,ability:"Aumenta recompensas de encomendas."},
+    {id:"unicorn",name:"Unicórnio",emoji:"🦄",rarity:"Lendário",weight:3,ability:"Aumenta chance de mutações raras."},
+    {id:"dragonpet",name:"Dragãozinho",emoji:"🐉",rarity:"Mítico",weight:1,ability:"Acelera crescimento e melhora mutações."},
+    {id:"penguin",name:"Pinguim",emoji:"🐧",rarity:"Raro",weight:12,ability:"Melhora mutações congeladas."},
+    {id:"hamster",name:"Hamster",emoji:"🐹",rarity:"Comum",weight:22,ability:"Gera pequenas moedas periodicamente."}
   ];
   const SKILLS = {
     alchemist:{name:"Alquimista",emoji:"🧪",desc:"Aumenta a chance de mutações raras em 1,5% por nível."},
     tycoon:{name:"Magnata",emoji:"💰",desc:"Aumenta o valor de venda em 5% por nível."},
-    botanist:{name:"Botânico",emoji:"🌿",desc:"Acelera o crescimento em 4% por nível."}
+    botanist:{name:"Botânico",emoji:"🌿",desc:"Acelera o crescimento em 4% por nível."},
+    harvester:{name:"Colhedor",emoji:"🧺",desc:"Aumenta em 3% o valor das colheitas."},
+    gardener:{name:"Jardineiro",emoji:"🪴",desc:"Aumenta em 2% a chance de colheita dupla."},
+    merchant:{name:"Comerciante",emoji:"🏪",desc:"Melhora em 4% as recompensas de encomendas."},
+    meteorologist:{name:"Meteorologista",emoji:"🌦️",desc:"Aumenta a duração dos bônus climáticos em 3%."},
+    petmaster:{name:"Mestre dos Pets",emoji:"🐾",desc:"Melhora em 5% as habilidades dos pets."},
+    explorer:{name:"Explorador",emoji:"🧭",desc:"Aumenta em 3% as recompensas de eventos."},
+    botanistPlus:{name:"Geneticista",emoji:"🧬",desc:"Aumenta em 1% a chance de mutação por nível."},
+    logistics:{name:"Logística",emoji:"📦",desc:"Aumenta em 5% a capacidade/recompensas de encomendas."},
+    rainDancer:{name:"Dançarino da Chuva",emoji:"💧",desc:"Melhora em 4% o crescimento durante chuva."}
   };
   const BIOMES = {
     garden:{name:"Horta Principal",emoji:"🌻",level:1,cost:0,desc:"Sua fazenda original, com clima normal."},
@@ -505,7 +524,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
   const clickTileBase = clickTile;
   clickTile = function(i){
     if(fertilizerMode){
-      if(role==="client"){toast("Use fertilizante na fazenda do host ou jogue sozinho.");fertilizerMode=false;return;}
+      if(role==="client"){fertilizerMode=false;return sendRoomCommand("fertilize",{index:i});}
       const tile=F.t[i]; if(!tile||!tile.crop||tile.stage>=3){toast("Escolha uma planta que ainda esteja crescendo.");return;}
       if(S.fertilizer<1){toast("Você não tem fertilizantes.");fertilizerMode=false;updateUI();return;}
       S.fertilizer--; tile.prog=tile.grow; tile.stage=3; tile.rdy=Date.now(); fertilizerMode=false; renderFarm(); broadcastFarm(); toast("🧪 Planta fertilizada e pronta para colher!"); updateUI(); save(); return;
@@ -588,7 +607,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     $("tab-pets").innerHTML=`<h3>🐾 Pets ajudantes</h3><p class="hint">Equipe um pet por vez. Pets ganham experiência quando você colhe.</p><div class="item"><span>🥚 Ovo comum<br><small>Abelha, cachorro, sapo ou coruja.</small></span><button class="small" data-a="egg" data-tier="common" ${S.petEgg||S.coins<500?"disabled":""}>Comprar · 💰500</button></div><div class="item"><span>🥚 Ovo raro<br><small>Maior chance de encontrar uma coruja.</small></span><button class="small" data-a="egg" data-tier="rare" ${S.petEgg||S.coins<2500?"disabled":""}>Comprar · 💰2.500</button></div>${egg}<h3>Seus pets (${S.pets.length})</h3>${list||"<p>Você ainda não tem pets.</p>"}`;
   }
   function upgradeSkill(k){
-    if(!SKILLS[k]||S.skillPoints<1||S.skills[k]>=5){ toast("Pontos insuficientes ou habilidade no máximo."); return; }
+    if(!SKILLS[k]||S.skillPoints<1||S.skills[k]>=10){ toast("Pontos insuficientes ou habilidade no máximo."); return; }
     S.skills[k]++; S.skillPoints--; toast(`${SKILLS[k].name} melhorado para o nível ${S.skills[k]}!`); beep(700); updateUI(); save();
   }
   function resetSkills(){
@@ -596,10 +615,10 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     if(!spent){ toast("Você ainda não gastou pontos."); return; }
     if(S.coins<cost){ toast(`Redefinir custa 💰${money(cost)}.`); return; }
     if(!confirm(`Redefinir habilidades por 💰${money(cost)}?`)) return;
-    S.coins-=cost; S.skillPoints+=spent; S.skills={alchemist:0,tycoon:0,botanist:0}; updateUI(); save();
+    S.coins-=cost; S.skillPoints+=spent; S.skills=Object.fromEntries(Object.keys(SKILLS).map(k=>[k,0])); updateUI(); save();
   }
   function renderSkills(){
-    $("tab-skills").innerHTML=`<h3>🌳 Árvore de habilidades</h3><p>⭐ Pontos disponíveis: <b>${S.skillPoints}</b></p>`+Object.entries(SKILLS).map(([k,v])=>`<div class="item"><span>${v.emoji} <b>${v.name}</b> · Nv ${S.skills[k]}/5<br><small>${v.desc}</small></span><button class="small" data-a="skill" data-k="${k}" ${S.skillPoints<1||S.skills[k]>=5?"disabled":""}>Melhorar</button></div>`).join("")+`<p class="hint">Cada nível do jogador concede 1 ponto. A redefinição custa 1.000 moedas por ponto já gasto.</p><button class="small danger" data-a="resetSkills">Redefinir habilidades</button>`;
+    $("tab-skills").innerHTML=`<h3>🌳 Árvore de habilidades</h3><p>⭐ Pontos disponíveis: <b>${S.skillPoints}</b></p>`+Object.entries(SKILLS).map(([k,v])=>`<div class="item"><span>${v.emoji} <b>${v.name}</b> · Nv ${S.skills[k]}/10<br><small>${v.desc}</small></span><button class="small" data-a="skill" data-k="${k}" ${S.skillPoints<1||S.skills[k]>=10?"disabled":""}>Melhorar</button></div>`).join("")+`<p class="hint">Cada nível do jogador concede 1 ponto. A redefinição custa 1.000 moedas por ponto já gasto.</p><button class="small danger" data-a="resetSkills">Redefinir habilidades</button>`;
   }
   function unlockBiome(id){
     const b=BIOMES[id]; if(!b)return;
@@ -1168,7 +1187,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
       switch(message.action){
         case "buySeed": buySeed(String(p.crop||""),Math.max(1,Math.min(25,Math.floor(Number(p.qty)||1))));break;
         case "sell": {const keys=Array.isArray(p.keys)?p.keys.filter(k=>typeof k==="string").slice(0,100):[];if(!keys.length){fail("Nenhum produto foi selecionado.");return;}sellKeys(keys);break;}
-        case "pack": openPack();break;
+        case "pack": packRevealTarget=from; openPack();break;
         case "upgrade": {const k=p.which;if(!["speed","bonus"].includes(k)){fail("Melhoria inválida.");return;}const cost=upCost(S[k]);if(S[k]>=MAX_UPG||S.coins<cost){fail("Saldo insuficiente ou melhoria no máximo.");return;}S.coins-=cost;S[k]++;toast("Melhoria comprada com moedas da fazenda!");break;}
         case "expand": doExpand();break;
         case "deliver": deliver(String(p.id||""));break;
@@ -1242,7 +1261,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     if(role==="client")return sendRoomCommand("expand");
     if(confirm(`Expandir para ${d[0]}x${d[1]} por 💰${money(d[3])}?`))doExpand();
   };
-  actions.pack=()=>openPack();actions.buy=d=>buySeed(d.c,+d.n);actions.sell=d=>sellKeys([d.k]);actions.sellAll=()=>sellKeys(Object.keys(S.items));
+  actions.pack=()=>{if(role==="client")return sendRoomCommand("pack");return openPack();};actions.buy=d=>buySeed(d.c,+d.n);actions.sell=d=>sellKeys([d.k]);actions.sellAll=()=>sellKeys(Object.keys(S.items));
   actions.harvestAll=()=>{if(role==="client"){let count=0;F.t.forEach((t,i)=>{if(t.crop&&t.stage===3){act({t:"harvest",i,bulk:true});count++;}});if(!count)toast("Nada pronto para colher.");return;}let count=0;F.t.forEach((t,i)=>{if(t.crop&&t.stage===3){act({t:"harvest",i,bulk:true});count++;}});if(!count)toast("Nada pronto para colher.");};
   actions.egg=d=>buyEgg(d.tier);actions.biome=d=>unlockBiome(d.id);actions.structureBuy=d=>buyStructure(d.k);actions.recipe=d=>startRecipe(d.k);
   actions.missionClaim=d=>claimMission(d.id);actions.spin=spinDaily;actions.skill=d=>upgradeSkill(d.k);actions.petEquip=d=>equipPet(d.id);actions.resetSkills=resetSkills;

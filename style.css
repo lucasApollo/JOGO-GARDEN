@@ -43,3 +43,14 @@
 @media(max-width:520px){.trade-controls{grid-template-columns:1fr 70px 85px}.visit-card{padding:9px}.visit-head b{font-size:.9rem}}
 
 #roomMode{background:#f5df9d;color:#573d0b;font-weight:700;font-size:.78rem}
+
+/* Correção de contraste: textos permanecem legíveis em todos os biomas. */
+.biome-lunar, .biome-greenhouse{color:#243047}
+.biome-lunar main,.biome-lunar .card,.biome-lunar .item,.biome-lunar .hint,.biome-lunar label,.biome-lunar p,.biome-lunar h1,.biome-lunar h2,.biome-lunar h3,.biome-lunar small,.biome-lunar span{color:#243047}
+.biome-lunar header,.biome-lunar header *{color:#fff}
+.biome-greenhouse main,.biome-greenhouse .card,.biome-greenhouse .item,.biome-greenhouse .hint,.biome-greenhouse label,.biome-greenhouse p,.biome-greenhouse h1,.biome-greenhouse h2,.biome-greenhouse h3,.biome-greenhouse small,.biome-greenhouse span{color:#203b2b}
+.biome-greenhouse header,.biome-greenhouse header *{color:#fff}
+/* Grade grande: canteiros compactos sem atrasar os cliques. */
+#gameArea{touch-action:manipulation}
+.tile{cursor:pointer;transition:transform .06s ease}
+.tile:active{transform:scale(.97)}
