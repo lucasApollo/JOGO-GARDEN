@@ -20,7 +20,7 @@ function loadFarm(raw, S){   const f = raw && raw.farm;
    return farm; }
 const rawSave = loadRaw(); const S = migrate(rawSave || {}); let F = loadFarm(rawSave, S), ownFarm = F; if(!S.name) S.name = "Jogador"+Math.floor(Math.random()*100); let lastBak = 0; function save(){   try{     if(Date.now()-lastBak > 60000){ const cur = localStorage.getItem(KEY); if(cur) localStorage.setItem(KEY+"-bak",cur); lastBak = Date.now(); }     localStorage.setItem(KEY, JSON.stringify(Object.assign({},S,{farm:ownFarm})));
    }catch(e){} } setInterval(save,5000); addEventListener("beforeunload",save);
-   let role="solo", myId="host", peer=null, hostConn=null; const conns={}; const players = {host:{name:S.name,color:S.color,lv:S.level,coins:S.coins,hv:S.stats.harvested}}; let wk="sun", wLeft=0, nextW=60000, mk={crop:null,left:0}, nextM=120000; const book = {host:{cb:0,hc:0,fz:0}}; let myBook = {cb:0,hc:0,fl:0}, recvAt = performance.now(); let sel = null, tab = "shop";
+   let role="solo", myId="host", peer=null, hostConn=null; const conns={}; let roomPacketHandler = null; const players = {host:{name:S.name,color:S.color,lv:S.level,coins:S.coins,hv:S.stats.harvested}}; let wk="sun", wLeft=0, nextW=60000, mk={crop:null,left:0}, nextM=120000; const book = {host:{cb:0,hc:0,fz:0}}; let myBook = {cb:0,hc:0,fl:0}, recvAt = performance.now(); let sel = null, tab = "shop";
    function toast(t){ const e=$("toast"); e.textContent=t; e.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove("show"),2200); }
 function floatText(txt, el, color){   if(S.reduce || !el) return; const r=el.getBoundingClientRect(), d=document.createElement("div");
    d.className="float"; d.textContent=txt; d.style.left=(r.left+r.width/4)+"px"; d.style.top=r.top+"px"; if(color) d.style.color=color;
@@ -184,7 +184,16 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
            players[conn.peer]={name:String(m.name).slice(0,14),color:COLORS.find(c=>!used.includes(c))||COLORS[0],lv:1,coins:0,hv:0,title:""}; bk(conn.peer);
            pushPlayers(); conn.send(farmMsg()); const j=players[conn.peer].name+" entrou"; addChat("Sala","#888",j); broadcast({t:"chatmsg",name:"Sala",color:"#888",text:j});
          } else if(!players[conn.peer]) return;
-         else if(m.t==="chat"){ const p=players[conn.peer], o={t:"chatmsg",name:`${p.name}${p.title?" ["+p.title+"]":""} [Nv ${p.lv||1}]`,color:p.color,text:String(m.text).slice(0,120)}; broadcast(o); handle(o); }         else if(m.t==="stat"){ Object.assign(players[conn.peer],{lv:Math.min(99,+m.lv||1),coins:Math.max(0,+m.coins||0),hv:Math.max(0,+m.hv||0),title:String(m.title||"").slice(0,30)}); }         else if(["plant","harvest","sabotage","bank"].includes(m.t)){ m.from=conn.peer; hostApply(m); }       });
+         else if(m.t==="roomRelay"){
+           const target=String(m.to||""), packet=m.packet;
+           if(!packet||typeof packet!=="object"||!target||target===conn.peer) return;
+           packet.from=conn.peer; packet.to=target;
+           if(target==="host"){ if(roomPacketHandler) roomPacketHandler(packet,conn.peer); }
+           else if(conns[target]&&conns[target].open) conns[target].send({t:"roomRelay",from:conn.peer,packet});
+         }
+         else if(m.t==="chat"){ const p=players[conn.peer], o={t:"chatmsg",name:`${p.name}${p.title?" ["+p.title+"]":""} [Nv ${p.lv||1}]`,color:p.color,text:String(m.text).slice(0,120)}; broadcast(o); handle(o); }
+         else if(m.t==="stat"){ Object.assign(players[conn.peer],{lv:Math.min(99,+m.lv||1),coins:Math.max(0,+m.coins||0),hv:Math.max(0,+m.hv||0),title:String(m.title||"").slice(0,30)}); }
+         else if(["plant","harvest","sabotage","bank"].includes(m.t)){ m.from=conn.peer; hostApply(m); }       });
        conn.on("close",()=>{ const p=players[conn.peer]; delete conns[conn.peer]; delete players[conn.peer]; delete book[conn.peer]; pushPlayers(); if(p) addChat("Sala","#888",p.name+" saiu"); });
      });
    }; go(); }; $("joinBtn").onclick=()=>$("joinArea").classList.toggle("hidden"); $("connectBtn").onclick=()=>{   if(typeof Peer==="undefined"){ toast("PeerJS não carregou (sem internet?)"); return; }   const code=$("codeInput").value.trim().toUpperCase(); if(code.length!==4){ toast("Digite o código de 4 letras"); return; }   resetNet(); readName(); role="client"; setStatus("Conectando..."); peer=new Peer();
@@ -208,8 +217,10 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     skills: {alchemist:0, tycoon:0, botanist:0}, skillPoints: 0,
     unlockedBiomes: ["garden"], activeBiome: "garden",
     structures: [], structureItems: {irrigator:0, scarecrow:0, flower:0, fountain:0},
-    jobs: [], missions: [], missionDay: "", achievements: {}, titles: [], activeTitle: "",
-    lastDailySpin: "", roomSeconds: 0, roomRewardsClaimed: 0
+    jobs: [], missions: [], missionDay: "", weeklyMissions: [], missionWeek: "",
+    achievements: {}, titles: [], activeTitle: "",
+    lastDailySpin: "", roomSeconds: 0, roomRewardsClaimed: 0,
+    tradeInbox: [], tradeOutbox: {}, tradeLedger: [], tradeHistory: [], visitRequests: []
   };
   for (const [k,v] of Object.entries(EXTRA_DEFAULTS)) {
     if (S[k] === undefined || S[k] === null) S[k] = Array.isArray(v) ? [...v] : (typeof v === "object" ? {...v} : v);
@@ -248,6 +259,25 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     flower:{name:"Vaso de flores",emoji:"🌷",cost:500,desc:"Decoração para personalizar a fazenda."},
     fountain:{name:"Fonte",emoji:"⛲",cost:2500,desc:"Decoração para personalizar a fazenda."}
   };
+  Object.assign(STRUCTURES, {
+    fence:{name:"Cerca de madeira",emoji:"🪵",cost:700,desc:"Decoração para marcar os limites da horta."},
+    goldenFence:{name:"Cerca dourada",emoji:"🌟",cost:4500,desc:"Uma cerca brilhante para fazendas especiais."},
+    stonePath:{name:"Caminho de pedra",emoji:"🪨",cost:900,desc:"Caminho decorativo para sua fazenda."},
+    tree:{name:"Árvore decorativa",emoji:"🌳",cost:1100,desc:"Deixa a fazenda mais arborizada."},
+    house:{name:"Casinha",emoji:"🏡",cost:6500,desc:"Uma pequena casa decorativa."},
+    barn:{name:"Celeiro",emoji:"🏚️",cost:9000,desc:"Um celeiro para completar o visual rural."},
+    windmill:{name:"Moinho",emoji:"🌬️",cost:12000,desc:"Um moinho decorativo de fazenda."},
+    statue:{name:"Estátua",emoji:"🗿",cost:3500,desc:"Uma estátua para destacar sua horta."},
+    lamp:{name:"Lampião",emoji:"🏮",cost:800,desc:"Iluminação decorativa para a fazenda."}
+  });
+  for (const k of Object.keys(STRUCTURES)) if (S.structureItems[k] === undefined) S.structureItems[k] = 0;
+  S.weeklyMissions = Array.isArray(S.weeklyMissions) ? S.weeklyMissions : [];
+  S.tradeInbox = Array.isArray(S.tradeInbox) ? S.tradeInbox : [];
+  S.tradeOutbox = S.tradeOutbox && typeof S.tradeOutbox === "object" ? S.tradeOutbox : {};
+  S.tradeLedger = Array.isArray(S.tradeLedger) ? S.tradeLedger : [];
+  S.tradeHistory = Array.isArray(S.tradeHistory) ? S.tradeHistory : [];
+  S.visitRequests = Array.isArray(S.visitRequests) ? S.visitRequests : [];
+
   const GOODS = {
     sauce:{id:"sauce",e:"🥫",n:"Molho de tomate",sell:250},
     jam:{id:"jam",e:"🍯",n:"Geleia de morango",sell:500},
@@ -304,6 +334,41 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     ];
   }
   ensureMissions();
+  function weekKey(){
+    const d=new Date();
+    const monday=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+    monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+    return `${monday.getFullYear()}-${String(monday.getMonth()+1).padStart(2,"0")}-${String(monday.getDate()).padStart(2,"0")}`;
+  }
+  function ensureWeeklyMissions(){
+    const key=weekKey();
+    if(S.missionWeek===key && S.weeklyMissions.length) return;
+    S.missionWeek=key;
+    S.weeklyMissions=[
+      {id:"weeklyHarvest",type:"harvest",name:"Grande colheita",desc:"Colha 250 plantas nesta semana.",target:250,progress:0,reward:5000,xp:350,claimed:false},
+      {id:"weeklySell",type:"sell",name:"Feira da semana",desc:"Venda 100 produtos.",target:100,progress:0,reward:6500,xp:400,claimed:false},
+      {id:"weeklyOrders",type:"order",name:"Fornecedor de confiança",desc:"Complete 8 encomendas.",target:8,progress:0,reward:7000,xp:450,claimed:false},
+      {id:"weeklyMutations",type:"mutation",name:"Colecionador de mutações",desc:"Descubra 10 plantas com mutações.",target:10,progress:0,reward:8500,xp:500,claimed:false},
+      {id:"weeklyCraft",type:"craft",name:"Produção artesanal",desc:"Conclua 5 produções na oficina.",target:5,progress:0,reward:6000,xp:400,claimed:false},
+      {id:"weeklyEvents",type:"event",name:"Caçador de eventos",desc:"Participe de 4 eventos aleatórios.",target:4,progress:0,reward:4500,xp:300,claimed:false},
+      {id:"weeklyVisits",type:"visit",name:"Conheça a comunidade",desc:"Visite 2 fazendas de amigos.",target:2,progress:0,reward:3500,xp:250,claimed:false}
+    ];
+  }
+  ensureWeeklyMissions();
+  setInterval(()=>{
+    const beforeDay=S.missionDay,beforeWeek=S.missionWeek;
+    ensureMissions();ensureWeeklyMissions();
+    if(beforeDay!==S.missionDay||beforeWeek!==S.missionWeek){updateUI();save();}
+  },60000);
+  const progressMissionDailyBase=progressMission;
+  progressMission=function(type,amount=1){
+    progressMissionDailyBase(type,amount);
+    let changed=false;
+    for(const m of S.weeklyMissions){
+      if(m.type===type&&!m.claimed){m.progress=Math.min(m.target,(m.progress||0)+amount);changed=true;}
+    }
+    if(changed&&tab==="missions") renderMissions();
+  };
 
   // A experiência do pet Coruja e os pontos de habilidade são integrados ao XP atual.
   const addXpBase = addXp;
@@ -348,7 +413,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
   const handleBase = handle;
   handle = function(m){
     if(m.t==="challengeState"){ roomChallenge=m.challenge; renderMPExtra(); return; }
-    if(m.t==="challengeReward"){ S.coins+=m.coins||0; addXp(m.xp||0); toast(`🏆 Desafio concluído! +💰${money(m.coins||0)}`); updateUI(); save(); return; }
+    if(m.t==="challengeReward"){ S.coins+=m.coins||0; addXp(m.xp||0); progressMission("challenge",1); toast(`🏆 Desafio concluído! +💰${money(m.coins||0)}`); updateUI(); save(); return; }
     if(m.t==="challengeEnd"){ roomChallenge=null; renderMPExtra(); toast(m.message||"Desafio encerrado."); return; }
     if(m.t==="bankState"){ communityBank=m.amount||0; renderMPExtra(); return; }
     if(m.t==="bankReward"){ S.coins+=m.coins||0; toast(`🏗️ Projeto comunitário concluído! +💰${money(m.coins||0)}`); updateUI(); save(); return; }
@@ -387,6 +452,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
       if(F.t[i]&&F.t[i].crop){ toast("Escolha um canteiro vazio."); return; }
       if(S.structures.some(o=>o.x===i%F.w&&o.y===Math.floor(i/F.w))){ toast("Já existe uma estrutura nesse local."); return; }
       S.structures.push({type:placingStructure,x:i%F.w,y:Math.floor(i/F.w)});
+      S.structureItems[placingStructure]=Math.max(0,(S.structureItems[placingStructure]||0)-1);
       toast(`${STRUCTURES[placingStructure].name} colocado!`); placingStructure=null; renderFarm(); updateUI(); save(); return;
     }
     const before=S.stats.planted;
@@ -394,6 +460,20 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     clickTileBase(i);
     if(S.stats.planted>before){ progressMission("plant",1); }
   };
+  const clickTileWithPlacement = clickTile;
+  clickTile=function(i){
+    const x=i%F.w,y=Math.floor(i/F.w);
+    if(placingStructure==="remove"){
+      const idx=S.structures.findIndex(o=>o.x===x&&o.y===y);
+      if(idx<0){toast("Não há decoração neste canteiro.");return;}
+      const [removed]=S.structures.splice(idx,1);
+      S.structureItems[removed.type]=(S.structureItems[removed.type]||0)+1;
+      placingStructure=null; toast(`${STRUCTURES[removed.type]?.name||"Decoração"} voltou ao inventário.`); renderFarm(); updateUI(); save(); return;
+    }
+    if(!placingStructure&&!F.t[i]?.crop&&hasStructureAt(x,y)){toast("Este espaço já tem uma decoração. Remova-a na aba Decorações para plantar aqui.");return;}
+    return clickTileWithPlacement(i);
+  };
+  function hasStructureAt(x,y){ return S.structures.some(o=>o.x===x&&o.y===y); }
   const renderTileBase = renderTile;
   renderTile = function(i){
     renderTileBase(i);
@@ -404,7 +484,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
   const updateUIBase = updateUI;
   updateUI = function(){
     const current=tab;
-    const extras=["pets","skills","biomes","workshop","missions"];
+    const extras=["pets","skills","biomes","workshop","missions","decor"];
     if(extras.includes(tab)) tab="shop";
     updateUIBase();
     tab=current;
@@ -413,6 +493,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     else if(current==="biomes") renderBiomes();
     else if(current==="workshop") renderWorkshop();
     else if(current==="missions") renderMissions();
+    else if(current==="decor") renderDecor();
     if(current==="mp") renderMPExtra();
     const pet=activePet(), buddy=$("petBuddy"); if(buddy){buddy.textContent=pet?(PETS.find(p=>p.id===pet.kind)?.emoji||"🐾"):"";buddy.classList.toggle("hidden",!pet);buddy.title=pet?`${pet.name} · nível ${pet.level||1}`:"";}
   };
@@ -496,7 +577,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
   function finishJobs(){
     const now=Date.now(), done=S.jobs.filter(j=>j.ends<=now); if(!done.length)return;
     S.jobs=S.jobs.filter(j=>j.ends>now);
-    for(const j of done){ const r=RECIPES[j.recipe]; addItem(r.output,"normal",1); toast(`✅ Produção concluída: ${r.name}!`); }
+    for(const j of done){ const r=RECIPES[j.recipe]; addItem(r.output,"normal",1); progressMission("craft",1); toast(`✅ Produção concluída: ${r.name}!`); }
     updateUI(); save();
   }
   const unitValueBase=unitValue;
@@ -517,8 +598,10 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     $("tab-workshop").innerHTML=`<h3>🏭 Oficina e estruturas</h3><p class="hint">Compre uma estrutura e clique em "Colocar". Depois escolha um canteiro vazio na fazenda.</p><div class="item"><span>🧪 Fertilizantes: ${S.fertilizer}<br><small>Deixa uma planta em crescimento pronta para colher.</small></span><button class="small" data-a="fertilizerMode" ${S.fertilizer<1?"disabled":""}>Usar fertilizante</button></div>${structures}<h3>⚙️ Máquinas de produção</h3><p class="hint">Transforme colheitas em produtos de maior valor.</p>${recipes}<h3>⏳ Produções ativas</h3>${jobs||"<p>Nenhuma produção em andamento.</p>"}`;
   }
   function claimMission(id){
-    const m=S.missions.find(x=>x.id===id); if(!m||m.claimed||m.progress<m.target)return;
-    m.claimed=true; S.coins+=m.reward; addXp(m.xp); toast(`Missão concluída! +💰${money(m.reward)} +${m.xp} XP`); beep(900,.2); updateUI(); save();
+    const m=S.missions.find(x=>x.id===id)||S.weeklyMissions.find(x=>x.id===id);
+    if(!m||m.claimed||m.progress<m.target)return;
+    m.claimed=true; S.coins+=m.reward; addXp(m.xp);
+    toast(`Missão concluída! +💰${money(m.reward)} +${m.xp} XP`); beep(900,.2); updateUI(); save();
   }
   function spinDaily(){
     if(S.lastDailySpin===dayKey()){ toast("Você já girou a roleta hoje. Volte amanhã!"); return; }
@@ -537,10 +620,12 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     S.activeTitle=title; toast(title?`Título equipado: ${title}`:"Título removido."); updateUI(); save();
   }
   function renderMissions(){
-    const missionHtml=S.missions.map(m=>`<div class="item"><span><b>${esc(m.name)}</b><br><small>${esc(m.desc)} · ${m.progress}/${m.target}<br>Recompensa: 💰${money(m.reward)} + ${m.xp} XP</small><span class="prog"><i style="width:${Math.min(100,m.progress/m.target*100)}%"></i></span></span><button class="small" data-a="missionClaim" data-id="${m.id}" ${m.claimed||m.progress<m.target?"disabled":""}>${m.claimed?"Resgatada":"Resgatar"}</button></div>`).join("");
+    const makeMission=m=>`<div class="item"><span><b>${esc(m.name)}</b><br><small>${esc(m.desc)} · ${m.progress}/${m.target}<br>Recompensa: 💰${money(m.reward)} + ${m.xp} XP</small><span class="prog"><i style="width:${Math.min(100,m.progress/m.target*100)}%"></i></span></span><button class="small" data-a="missionClaim" data-id="${m.id}" ${m.claimed||m.progress<m.target?"disabled":""}>${m.claimed?"Resgatada":"Resgatar"}</button></div>`;
+    const missionHtml=S.missions.map(makeMission).join("");
+    const weeklyHtml=S.weeklyMissions.map(makeMission).join("");
     const ach=ACHIEVEMENTS.map(a=>`<div class="item"><span><b>${S.achievements[a.id]?"🏆":"🔒"} ${a.name}</b><br><small>${a.desc}${S.achievements[a.id]?" · Título: "+a.title:""}</small></span><b>${S.achievements[a.id]?"Concluída":"Pendente"}</b></div>`).join("");
     const titleOptions=["",...S.titles].map(t=>`<option value="${esc(t)}" ${S.activeTitle===t?"selected":""}>${t?"["+esc(t)+"]":"Sem título"}</option>`).join("");
-    $("tab-missions").innerHTML=`<h3>📋 Missões diárias</h3><p class="hint">As missões são renovadas diariamente.</p>${missionHtml}<h3>🎡 Roleta diária</h3><div class="item"><span>Gire uma vez por dia e ganhe moedas, XP, fertilizantes ou sementes.</span><button class="small" data-a="spin" ${S.lastDailySpin===dayKey()?"disabled":""}>${S.lastDailySpin===dayKey()?"Volte amanhã":"Girar grátis"}</button></div><h3>🏆 Conquistas</h3>${ach}<h3>🏷️ Título no chat</h3><div class="item"><span>Escolha um título já desbloqueado.</span><span class="btns"><select id="titleSelect">${titleOptions}</select><button class="small" data-a="titleApply">Aplicar</button></span></div>`;
+    $("tab-missions").innerHTML=`<h3>📋 Missões diárias</h3><p class="hint">As missões diárias são renovadas a cada dia.</p>${missionHtml}<h3>🗓️ Missões semanais</h3><p class="hint">As missões semanais são renovadas na segunda-feira. Complete várias para ganhar recompensas maiores.</p>${weeklyHtml}<h3>🎡 Roleta diária</h3><div class="item"><span>Gire uma vez por dia e ganhe moedas, XP, fertilizantes ou sementes.</span><button class="small" data-a="spin" ${S.lastDailySpin===dayKey()?"disabled":""}>${S.lastDailySpin===dayKey()?"Volte amanhã":"Girar grátis"}</button></div><h3>🏆 Conquistas</h3>${ach}<h3>🏷️ Título no chat</h3><div class="item"><span>Escolha um título já desbloqueado.</span><span class="btns"><select id="titleSelect">${titleOptions}</select><button class="small" data-a="titleApply">Aplicar</button></span></div>`;
     const select=$("titleSelect"); if(select) select.value=S.activeTitle||"";
   }
   function renderMPExtra(){
@@ -549,15 +634,22 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     let ch="<p class='hint'>Os desafios de sala aparecem a cada 5 minutos quando há mais de um jogador conectado.</p>";
     if(challenge){
       const remaining=Math.max(0,Math.ceil((challenge.ends-Date.now())/1000));
-      if(challenge.mode==="coop") ch=`<div class="item"><span>🤝 <b>${esc(challenge.name)}</b><br><small>Progresso coletivo: ${challenge.total}/${challenge.target} · ${remaining}s</small></span><b>💰${money(challenge.reward)}</b></div>`;
-      else ch=`<div class="item"><span>🏁 <b>${esc(challenge.name)}</b><br><small>${challenge.crop?CROPS[challenge.crop].e+" ":""}Sua pontuação: ${(challenge.progress||{})[myId]||0}/${challenge.target} · ${remaining}s</small></span><b>💰${money(challenge.reward)}</b></div>`;
+      const goalLabel=challenge.goal==="mutation"?"mutações especiais":challenge.goal==="gold"?"plantas douradas":challenge.goal==="crop"?(CROPS[challenge.crop]?.n||"produto específico"):"colheitas";
+      if(challenge.mode==="coop") ch=`<div class="item"><span>🤝 <b>${esc(challenge.name)}</b><br><small>Objetivo: ${goalLabel} · Progresso coletivo: ${challenge.total}/${challenge.target} · ${remaining}s</small></span><b>💰${money(challenge.reward)}</b></div>`;
+      else ch=`<div class="item"><span>🏁 <b>${esc(challenge.name)}</b><br><small>Objetivo: ${goalLabel} · Sua pontuação: ${(challenge.progress||{})[myId]||0}/${challenge.target} · ${remaining}s</small></span><b>💰${money(challenge.reward)}</b></div>`;
     }
     const others=Object.entries(players).filter(([id])=>id!==myId).map(([id,p])=>`<div class="item"><span>${esc(p.name)}</span><button class="small danger" data-a="sabotage" data-target="${id}" ${S.coins<250?"disabled":""}>🌀 Travessura · 250</button></div>`).join("");
     el.innerHTML=`<h3>🎯 Desafios da sala</h3>${ch}<h3>🌀 Loja de travessuras</h3><p class="hint">Atrase a horta de um amigo por 10 segundos. Custa 250 moedas.</p>${others||"<p class='hint'>Entre com um amigo para liberar as travessuras.</p>"}<h3>🏦 Banco comunitário</h3><div class="item"><span>Meta coletiva: 💰10.000<br><small>Saldo da sala: 💰${money(communityBank)}</small></span><span class="btns"><button class="small" data-a="contribute" data-value="100">+100</button><button class="small" data-a="contribute" data-value="500">+500</button></span></div><p class="hint">A contribuição é voluntária. Ao atingir a meta, os participantes conectados recebem uma recompensa.</p><p class="hint">Tempo nesta sala: ${Math.floor(S.roomSeconds/60)} min · Recompensas recebidas: ${S.roomRewardsClaimed}</p>`;
   }
   function startRoomChallenge(){
-    const coop=Math.random()<.5;
-    roomChallenge=coop?{mode:"coop",name:"Colheita comunitária",total:0,target:35,reward:1500,ends:Date.now()+60000}:{mode:"race",name:"Corrida da cenoura",crop:"carrot",progress:{},target:12,reward:2500,ends:Date.now()+60000};
+    const variants=[
+      {mode:"coop",goal:"harvest",name:"Colheita comunitária",total:0,target:35,reward:1800},
+      {mode:"coop",goal:"mutation",name:"Caça às mutações",total:0,target:5,reward:3200},
+      {mode:"race",goal:"crop",name:"Corrida da cenoura",crop:"carrot",progress:{},target:8,reward:2400},
+      {mode:"race",goal:"gold",name:"Caçadores de ouro",progress:{},target:3,reward:4000},
+      {mode:"race",goal:"harvest",name:"Maratona da colheita",progress:{},target:25,reward:3000}
+    ];
+    roomChallenge=Object.assign(rnd(variants),{ends:Date.now()+60000});
     broadcast({t:"challengeState",challenge:roomChallenge}); renderMPExtra();
     addChat("Sala","#888",`Novo desafio: ${roomChallenge.name}!`);
   }
@@ -567,6 +659,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     const reward=roomChallenge.reward, xp=100;
     if(id==="host"){ S.coins+=reward; addXp(xp); }
     else if(conns[id]&&conns[id].open) conns[id].send({t:"challengeReward",coins:reward,xp});
+    progressMission("challenge",1);
     finishChallenge(`${players[id]?.name||"Jogador"} venceu o desafio!`);
   }
   const hostApplyBase=hostApply;
@@ -581,17 +674,21 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
       if(communityBank>=10000){ communityBank=0; S.coins+=500; for(const [id,c] of Object.entries(conns)){ if(c.open)c.send({t:"bankReward",coins:500}); } broadcast({t:"bankState",amount:communityBank}); toast("🏗️ Meta comunitária concluída! Você recebeu 500 moedas."); }
       return;
     }
-    const crop=(m.t==="harvest"&&F.t[m.i|0])?F.t[m.i|0].crop:null;
+    const tile=(m.t==="harvest"&&F.t[m.i|0])?F.t[m.i|0]:null;
+    const validHarvest=!!(tile&&tile.crop&&tile.stage===3);
+    const crop=validHarvest?tile.crop:null, mutation=validHarvest?tile.mut:"normal";
     hostApplyBase(m);
-    if(m.t==="harvest"&&crop&&roomChallenge){
-      if(roomChallenge.mode==="coop"){
+    if(validHarvest&&roomChallenge){
+      const goal=roomChallenge.goal||"harvest";
+      const qualifies=goal==="harvest" || (goal==="crop"&&crop===roomChallenge.crop) || (goal==="gold"&&mutation==="gold") || (goal==="mutation"&&mutation!=="normal");
+      if(qualifies&&roomChallenge.mode==="coop"){
         roomChallenge.total++;
         if(roomChallenge.total>=roomChallenge.target){
-          S.coins+=roomChallenge.reward; addXp(100);
+          S.coins+=roomChallenge.reward; addXp(100); progressMission("challenge",1);
           for(const [id,c] of Object.entries(conns)){if(c.open)c.send({t:"challengeReward",coins:roomChallenge.reward,xp:100});}
           finishChallenge("A sala venceu o desafio cooperativo! Todos receberam a recompensa.");
         } else broadcast({t:"challengeState",challenge:roomChallenge});
-      } else if(crop===roomChallenge.crop){
+      } else if(qualifies&&roomChallenge.mode==="race"){
         roomChallenge.progress[m.from]=(roomChallenge.progress[m.from]||0)+1;
         if(roomChallenge.progress[m.from]>=roomChallenge.target) winChallenge(m.from);
         else broadcast({t:"challengeState",challenge:roomChallenge});
@@ -646,7 +743,7 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     if(!worldEvent||Date.now()>worldEvent.ends)return;
     const kind=worldEvent.kind; worldEvent=null; eventButton.classList.add("hidden");
     const reward=Math.round((kind==="balloon"?250:kind==="rabbit"?120:180)+Math.random()*250);
-    S.coins+=reward; addXp(kind==="balloon"?25:12);
+    S.coins+=reward; addXp(kind==="balloon"?25:12); progressMission("event",1);
     if(Math.random()<.12){ const c=rnd(Object.values(CROPS).filter(x=>x.r==="rare"||x.r==="epic")); S.seeds[c.id]=(S.seeds[c.id]||0)+1; toast(`🎁 Evento concluído! +💰${money(reward)} e uma semente ${c.n}!`); }
     else if(Math.random()<.18){ S.fertilizer=(S.fertilizer||0)+1; toast(`🎁 Evento concluído! +💰${money(reward)} e um fertilizante!`); }
     else toast(`🎉 Boa! Você capturou o evento e ganhou 💰${money(reward)}!`);
@@ -678,6 +775,303 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     }
   },1000);
 
+  // ===== SISTEMAS PENDENTES: TROCAS, VISITAS, DECORAÇÕES E MISSÕES SEMANAIS =====
+
+  function safeOffer(raw){
+    const out={coins:Math.max(0,Math.min(10000000,Math.floor(Number(raw&&raw.coins)||0))),asset:null};
+    const a=raw&&raw.asset;
+    if(a&&a.kind==="seed"&&CROPS[a.id]&&CROPS[a.id].seed>0){
+      out.asset={kind:"seed",id:a.id,qty:Math.max(1,Math.min(999,Math.floor(Number(a.qty)||1)))};
+    }else if(a&&a.kind==="item"&&typeof a.key==="string"){
+      const parsed=parseKey(a.key), product=CROPS[parsed.c]||GOODS[parsed.c];
+      if(product&&MUT[parsed.m]&&Number.isFinite(parsed.x)&&parsed.x>0&&parsed.x<=10){
+        out.asset={kind:"item",key:a.key,qty:Math.max(1,Math.min(999,Math.floor(Number(a.qty)||1)))};
+      }
+    }
+    return out;
+  }
+  function offerHasValue(o){return !!(o&&(o.coins>0||o.asset));}
+  function canPayOffer(raw){
+    const o=safeOffer(raw);
+    if(S.coins<o.coins)return false;
+    if(!o.asset)return true;
+    return o.asset.kind==="seed"?(S.seeds[o.asset.id]||0)>=o.asset.qty:(S.items[o.asset.key]||0)>=o.asset.qty;
+  }
+  function debitOffer(raw){
+    const o=safeOffer(raw);
+    if(!canPayOffer(o))return false;
+    S.coins-=o.coins;
+    if(o.asset){
+      if(o.asset.kind==="seed"){
+        S.seeds[o.asset.id]-=o.asset.qty;
+        if(S.seeds[o.asset.id]<=0)delete S.seeds[o.asset.id];
+      }else{
+        S.items[o.asset.key]-=o.asset.qty;
+        if(S.items[o.asset.key]<=0)delete S.items[o.asset.key];
+      }
+    }
+    return true;
+  }
+  function creditOffer(raw){
+    const o=safeOffer(raw); S.coins+=o.coins;
+    if(o.asset){
+      if(o.asset.kind==="seed")S.seeds[o.asset.id]=(S.seeds[o.asset.id]||0)+o.asset.qty;
+      else S.items[o.asset.key]=(S.items[o.asset.key]||0)+o.asset.qty;
+    }
+  }
+  function sameOffer(a,b){return JSON.stringify(safeOffer(a))===JSON.stringify(safeOffer(b));}
+  function offerText(raw){
+    const o=safeOffer(raw), parts=[];
+    if(o.coins)parts.push(`💰${money(o.coins)}`);
+    if(o.asset){
+      if(o.asset.kind==="seed")parts.push(`${CROPS[o.asset.id].e} ${CROPS[o.asset.id].n} x${o.asset.qty} (sementes)`);
+      else {const q=parseKey(o.asset.key),p=CROPS[q.c]||GOODS[q.c];parts.push(`${p.e}${MUT[q.m].i} ${p.n} x${o.asset.qty}`);}
+    }
+    return parts.join(" + ")||"Nada";
+  }
+  function tradeAssetOptions(){
+    let h='<option value="">Sem item</option>';
+    Object.entries(S.seeds).filter(([id,n])=>n>0&&CROPS[id]&&CROPS[id].seed>0).forEach(([id,n])=>{h+=`<option value="seed:${id}">${CROPS[id].e} ${CROPS[id].n} · sementes x${n}</option>`;});
+    Object.entries(S.items).filter(([,n])=>n>0).forEach(([key,n])=>{
+      const q=parseKey(key),p=CROPS[q.c]||GOODS[q.c];if(!p||!MUT[q.m])return;
+      h+=`<option value="item:${encodeURIComponent(key)}">${p.e}${MUT[q.m].i} ${p.n} · x${n}</option>`;
+    });
+    return h;
+  }
+  function readOffer(prefix){
+    const select=$(`${prefix}-asset`),qtyEl=$(`${prefix}-qty`),coinsEl=$(`${prefix}-coins`);
+    if(!select||!coinsEl)return null;
+    const val=select.value,qty=Math.max(1,Math.min(999,Math.floor(Number(qtyEl?.value)||1)));
+    let asset=null;
+    if(val.startsWith("seed:"))asset={kind:"seed",id:val.slice(5),qty};
+    else if(val.startsWith("item:"))asset={kind:"item",key:decodeURIComponent(val.slice(5)),qty};
+    const offer=safeOffer({asset,coins:coinsEl.value});
+    return offer;
+  }
+  function offerControls(prefix){
+    return `<div class="trade-controls"><label>Item oferecido<select id="${prefix}-asset">${tradeAssetOptions()}</select></label><label>Quantidade<input id="${prefix}-qty" type="number" min="1" max="999" value="1"></label><label>Moedas<input id="${prefix}-coins" type="number" min="0" max="10000000" value="0"></label></div>`;
+  }
+  function sendRoomPacket(target,packet){
+    if(role==="solo"){toast("Entre em uma sala multiplayer para usar este recurso.");return false;}
+    const msg=Object.assign({},packet,{from:myId,to:target});
+    if(role==="host"){
+      if(target==="host"){receiveRoomPacket(msg,"host");return true;}
+      if(conns[target]&&conns[target].open){conns[target].send({t:"roomRelay",from:"host",packet:msg});return true;}
+    }else if(role==="client"&&hostConn&&hostConn.open){hostConn.send({t:"roomRelay",to:target,packet:msg});return true;}
+    toast("Jogador desconectado ou não encontrado.");return false;
+  }
+  function makeVisitSnapshot(){
+    const farm=ownFarm||F,tiles=(farm.t||[]).slice(0,100).map(t=>({crop:CROPS[t.crop]?t.crop:null,stage:Math.max(0,Math.min(3,t.stage||0)),mut:MUT[t.mut]?t.mut:"normal"}));
+    return {w:Math.max(1,Math.min(10,farm.w||6)),h:Math.max(1,Math.min(10,farm.h||6)),tiles,biome:S.activeBiome||"garden",structures:(S.structures||[]).slice(0,100).filter(o=>STRUCTURES[o.type]&&Number.isInteger(o.x)&&Number.isInteger(o.y)).map(o=>({type:o.type,x:o.x,y:o.y})),name:S.name,level:S.level,title:S.activeTitle||""};
+  }
+  let visitOverlay=null;
+  function closeVisit(){if(visitOverlay){visitOverlay.remove();visitOverlay=null;}}
+  function showVisit(snapshot,visitorName){
+    closeVisit();
+    const snap=snapshot||{},w=Math.max(1,Math.min(10,Math.floor(snap.w)||3)),h=Math.max(1,Math.min(10,Math.floor(snap.h)||3));
+    const validTiles=Array.isArray(snap.tiles)?snap.tiles.slice(0,w*h):[];
+    const decor=Array.isArray(snap.structures)?snap.structures.slice(0,100):[];
+    visitOverlay=document.createElement("div");visitOverlay.className="visit-overlay";
+    const biomeName=snap.biome==="moon"?"Horta Lunar":snap.biome==="greenhouse"?"Estufa":"Horta Principal";
+    const title=esc(String(snap.name||visitorName||"Jogador").slice(0,20));
+    visitOverlay.innerHTML=`<div class="visit-card"><div class="visit-head"><div><b>🏡 Visitando: ${title}</b><small>${biomeName} · Nível ${Math.max(1,Math.floor(snap.level)||1)} ${snap.title?" · ["+esc(String(snap.title).slice(0,30))+"]":""}</small></div><button type="button" class="small" id="closeVisitBtn">Fechar ✕</button></div><div class="visit-grid" style="grid-template-columns:repeat(${w},minmax(0,1fr))"></div><p class="hint">Modo de visita: somente visualização. Você não pode plantar, colher ou alterar esta fazenda.</p></div>`;
+    const grid=visitOverlay.querySelector(".visit-grid");
+    for(let i=0;i<w*h;i++){
+      const t=validTiles[i]||{},crop=CROPS[t.crop],deco=decor.find(o=>o.x===i%w&&o.y===Math.floor(i/w));
+      const cell=document.createElement("div");cell.className="visit-tile";
+      if(crop){cell.textContent=t.stage>=3?crop.e:t.stage===2?"🌿":"🌱";if(t.mut&&t.mut!=="normal")cell.classList.add("m-"+t.mut);cell.title=crop.n+(MUT[t.mut]?.n?" · "+MUT[t.mut].n:"");}
+      else if(deco){cell.textContent=STRUCTURES[deco.type]?.emoji||"🏡";cell.title=STRUCTURES[deco.type]?.name||"Decoração";}
+      else cell.textContent="";
+      grid.appendChild(cell);
+    }
+    document.body.appendChild(visitOverlay);visitOverlay.querySelector("#closeVisitBtn").addEventListener("click",closeVisit);
+    visitOverlay.addEventListener("click",e=>{if(e.target===visitOverlay)closeVisit();});
+  }
+  function receiveRoomPacket(packet,senderId){
+    if(!packet||typeof packet!=="object"||packet.to!==myId)return;
+    const from=String(senderId||packet.from||"");
+    if(!from||from===myId)return;
+    const known=players[from];
+    if(packet.t==="tradeInvite"){
+      if(!known||!packet.id||S.tradeInbox.some(x=>x.id===packet.id)||S.tradeLedger.includes("recv:"+packet.id))return;
+      S.tradeInbox.push({id:String(packet.id).slice(0,80),from,fromName:known.name,offer:safeOffer(packet.offer),status:"open",created:Date.now()});
+      toast(`🤝 ${known.name} enviou uma proposta de troca.`);renderMPExtra();save();return;
+    }
+    if(packet.t==="tradeCounter"){
+      const trade=S.tradeOutbox[packet.id];if(!trade||trade.target!==from||trade.status!=="waiting")return;
+      trade.counterOffer=safeOffer(packet.offer);trade.status="countered";trade.updated=Date.now();toast("🤝 Você recebeu uma contraproposta. Confira antes de confirmar.");renderMPExtra();save();return;
+    }
+    if(packet.t==="tradeCommit"){
+      const ledger="recv:"+packet.id;
+      if(S.tradeLedger.includes(ledger)){sendRoomPacket(from,{t:"tradeDone",id:packet.id,received:safeOffer(packet.toOffer)});return;}
+      const incoming=S.tradeInbox.find(x=>x.id===packet.id&&x.from===from);
+      if(!incoming||incoming.status!=="countered"||!sameOffer(incoming.offer,packet.fromOffer)||!sameOffer(incoming.myOffer,packet.toOffer)){
+        sendRoomPacket(from,{t:"tradeFail",id:packet.id,reason:"A proposta mudou ou expirou."});
+        if(incoming){incoming.status="open";delete incoming.myOffer;renderMPExtra();save();}
+        return;
+      }
+      const theirs=safeOffer(packet.fromOffer),mine=safeOffer(packet.toOffer);
+      if(!canPayOffer(mine)){
+        sendRoomPacket(from,{t:"tradeFail",id:packet.id,reason:"Você não possui mais os itens ou moedas da contraproposta."});
+        incoming.status="open";delete incoming.myOffer;renderMPExtra();save();return;
+      }
+      debitOffer(mine);creditOffer(theirs);S.tradeLedger.push(ledger);S.tradeLedger=S.tradeLedger.slice(-200);
+      S.tradeInbox=S.tradeInbox.filter(x=>x.id!==packet.id);S.tradeHistory.unshift({id:packet.id,text:`Troca concluída com ${known?.name||"jogador"}`,date:Date.now()});
+      sendRoomPacket(from,{t:"tradeDone",id:packet.id,received:mine});toast("✅ Troca concluída! Seus itens foram atualizados.");updateUI();save();renderMPExtra();return;
+    }
+    if(packet.t==="tradeDone"){
+      const trade=S.tradeOutbox[packet.id];if(!trade||trade.target!==from||trade.status!=="commit")return;
+      const ledger="sent:"+packet.id;if(!S.tradeLedger.includes(ledger)){creditOffer(packet.received||trade.counterOffer);S.tradeLedger.push(ledger);S.tradeLedger=S.tradeLedger.slice(-200);}
+      delete S.tradeOutbox[packet.id];S.tradeHistory.unshift({id:packet.id,text:`Troca concluída com ${known?.name||"jogador"}`,date:Date.now()});toast("✅ A troca foi concluída com sucesso!");updateUI();save();renderMPExtra();return;
+    }
+    if(packet.t==="tradeFail"){
+      const trade=S.tradeOutbox[packet.id];if(!trade||trade.target!==from)return;
+      if(trade.status==="commit"&&!S.tradeLedger.includes("refund:"+packet.id)){creditOffer(trade.offer);S.tradeLedger.push("refund:"+packet.id);}
+      delete S.tradeOutbox[packet.id];toast("Troca não concluída: "+String(packet.reason||"não foi possível validar a oferta."));updateUI();save();renderMPExtra();return;
+    }
+    if(packet.t==="tradeDecline"){
+      if(S.tradeOutbox[packet.id]?.target===from){delete S.tradeOutbox[packet.id];toast(`${known?.name||"O jogador"} recusou a troca.`);renderMPExtra();save();}return;
+    }
+    if(packet.t==="tradeCancel"){
+      S.tradeInbox=S.tradeInbox.filter(x=>!(x.id===packet.id&&x.from===from));
+      renderMPExtra();save();return;
+    }
+    if(packet.t==="visitRequest"){
+      if(!known||S.visitRequests.some(x=>x.from===from))return;
+      S.visitRequests.push({from,name:known.name,created:Date.now()});toast(`🏡 ${known.name} quer visitar sua fazenda.`);renderMPExtra();save();return;
+    }
+    if(packet.t==="visitSnapshot"){
+      const snap=packet.snapshot;if(!snap||!Array.isArray(snap.tiles))return;
+      S.visitRequests=S.visitRequests.filter(x=>!(x.outgoing&&x.target===from));
+      showVisit(snap,known?.name||"Jogador");progressMission("visit",1);save();renderMPExtra();return;
+    }
+    if(packet.t==="visitDecline"){
+      S.visitRequests=S.visitRequests.filter(x=>!(x.outgoing&&x.target===from));
+      toast(`${known?.name||"O jogador"} não aceitou a visita.`);renderMPExtra();save();return;
+    }
+  }
+  roomPacketHandler=receiveRoomPacket;
+
+  // Intercepta o envelope encaminhado pelo host sem misturar mensagens sociais com o estado da horta.
+  const handleRoomRelayBase=handle;
+  handle=function(m){
+    if(m&&m.t==="roomRelay"){
+      const packet=m.packet||{};receiveRoomPacket(packet,packet.from||m.from);return;
+    }
+    handleRoomRelayBase(m);
+  };
+
+  function beginTrade(target){
+    if(role==="solo"||!target||target===myId||!players[target]){toast("Escolha um jogador conectado.");return;}
+    const offer=readOffer("tradeOffer");
+    if(!offer||!offerHasValue(offer)){toast("Escolha pelo menos um item ou uma quantidade de moedas.");return;}
+    if(!canPayOffer(offer)){toast("Você não possui o que está oferecendo.");return;}
+    const id="trade-"+Date.now().toString(36)+"-"+Math.floor(Math.random()*1e6).toString(36);
+    S.tradeOutbox[id]={id,target,targetName:players[target].name,offer,status:"waiting",created:Date.now()};
+    if(sendRoomPacket(target,{t:"tradeInvite",id,offer})){toast(`Proposta enviada para ${players[target].name}.`);updateUI();save();renderMPExtra();}
+    else delete S.tradeOutbox[id];
+  }
+  function counterTrade(id){
+    const incoming=S.tradeInbox.find(x=>x.id===id);if(!incoming||incoming.status!=="open")return;
+    const offer=readOffer("counter-"+id);if(!offer||!offerHasValue(offer)){toast("Ofereça algum item ou moedas para continuar.");return;}
+    if(!canPayOffer(offer)){toast("Você não possui essa contraproposta.");return;}
+    incoming.myOffer=offer;incoming.status="countered";
+    if(sendRoomPacket(incoming.from,{t:"tradeCounter",id,offer})){toast("Contraproposta enviada. Aguarde a confirmação do outro jogador.");save();renderMPExtra();}
+    else incoming.status="open";
+  }
+  function confirmTrade(id){
+    const trade=S.tradeOutbox[id];if(!trade||trade.status!=="countered"||!trade.counterOffer)return;
+    if(!canPayOffer(trade.offer)){toast("Você não possui mais a oferta original.");return;}
+    if(!debitOffer(trade.offer)){toast("Não foi possível reservar sua oferta.");return;}
+    trade.status="commit";trade.updated=Date.now();
+    const ok=sendRoomPacket(trade.target,{t:"tradeCommit",id,fromOffer:trade.offer,toOffer:trade.counterOffer});
+    if(!ok){creditOffer(trade.offer);delete S.tradeOutbox[id];toast("Não foi possível enviar a confirmação. Sua oferta foi devolvida.");}
+    else toast("Oferta reservada. Aguardando confirmação final do outro jogador.");
+    updateUI();save();renderMPExtra();
+  }
+  function declineTrade(id){
+    const incoming=S.tradeInbox.find(x=>x.id===id);if(!incoming)return;
+    sendRoomPacket(incoming.from,{t:"tradeDecline",id});S.tradeInbox=S.tradeInbox.filter(x=>x.id!==id);renderMPExtra();save();
+  }
+  function cancelTrade(id){
+    const trade=S.tradeOutbox[id];if(!trade)return;
+    if(trade.status==="commit"){toast("A troca já foi enviada para confirmação. Aguarde a resposta para evitar duplicação de itens.");return;}
+    sendRoomPacket(trade.target,{t:"tradeCancel",id});
+    delete S.tradeOutbox[id];renderMPExtra();save();
+  }
+  function retryTrade(id){
+    const trade=S.tradeOutbox[id];if(!trade||trade.status!=="commit")return;
+    sendRoomPacket(trade.target,{t:"tradeCommit",id,fromOffer:trade.offer,toOffer:trade.counterOffer});toast("Confirmação reenviada com o mesmo código de troca.");
+  }
+  function requestVisit(target){
+    if(role==="solo"||!target||target===myId||!players[target]){toast("Escolha um amigo conectado para visitar.");return;}
+    if(S.visitRequests.some(x=>x.target===target)){toast("Você já enviou um pedido para esse jogador.");return;}
+    if(sendRoomPacket(target,{t:"visitRequest"})){S.visitRequests.push({target,name:players[target].name,outgoing:true,created:Date.now()});toast(`Pedido de visita enviado para ${players[target].name}.`);renderMPExtra();save();}
+  }
+  function acceptVisit(from){
+    const req=S.visitRequests.find(x=>x.from===from);if(!req)return;
+    S.visitRequests=S.visitRequests.filter(x=>x.from!==from);
+    sendRoomPacket(from,{t:"visitSnapshot",snapshot:makeVisitSnapshot()});toast(`Você permitiu que ${req.name} visitasse sua fazenda.`);renderMPExtra();save();
+  }
+  function declineVisit(from){
+    const req=S.visitRequests.find(x=>x.from===from);if(!req)return;
+    S.visitRequests=S.visitRequests.filter(x=>x.from!==from);sendRoomPacket(from,{t:"visitDecline"});renderMPExtra();save();
+  }
+  function renderDecor(){
+    const keys=Object.keys(STRUCTURES).filter(k=>!['irrigator','scarecrow'].includes(k));
+    const list=keys.map(k=>{const d=STRUCTURES[k],owned=S.structureItems[k]||0,placed=S.structures.filter(o=>o.type===k).length;
+      return `<div class="item"><span>${d.emoji} <b>${d.name}</b><br><small>${d.desc}<br>Em estoque: ${owned} · Colocados: ${placed} · 💰${money(d.cost)}</small></span><span class="btns"><button class="small" data-a="decorBuy" data-k="${k}" ${S.coins<d.cost?"disabled":""}>Comprar</button><button class="small" data-a="decorPlace" data-k="${k}" ${owned<1?"disabled":""}>Colocar</button></span></div>`;
+    }).join("");
+    const placed=S.structures.map((o,i)=>`<div class="item"><span>${STRUCTURES[o.type]?.emoji||"🏡"} ${STRUCTURES[o.type]?.name||"Decoração"} · posição ${o.x+1}, ${o.y+1}</span></div>`).join("");
+    $("tab-decor").innerHTML=`<h3>🎨 Personalização da fazenda</h3><p class="hint">Compre uma decoração e escolha um espaço vazio. Para mover uma peça, use o modo de remoção e coloque-a novamente.</p>${list}<h3>🧹 Decorações colocadas</h3>${placed||"<p>Nenhuma decoração colocada.</p>"}<button class="small danger" data-a="structureRemoveMode" ${S.structures.length?"":"disabled"}>Remover uma decoração</button>`;
+  }
+  function renderSocialPanel(){
+    const el=$("mpExtra");if(!el)return;
+    const connected=Object.entries(players).filter(([id])=>id!==myId);
+    const targetOptions=connected.map(([id,p])=>`<option value="${esc(id)}">${esc(p.name)} · Nv ${p.lv||1}</option>`).join("");
+    const incomingTrades=S.tradeInbox.filter(x=>x.status==="open"||x.status==="countered").map(x=>`<div class="item"><div><b>🤝 ${esc(x.fromName||players[x.from]?.name||"Jogador")}</b><br><small>Oferece: ${esc(offerText(x.offer))}</small>${x.status==="countered"?"<br><small>Contraproposta enviada; aguardando confirmação.</small>":offerControls("counter-"+esc(x.id))}</div><span class="btns">${x.status==="open"?`<button class="small" data-a="tradeCounter" data-id="${esc(x.id)}">Enviar contraproposta</button>`:""}<button class="small danger" data-a="tradeDecline" data-id="${esc(x.id)}">Recusar</button></span></div>`).join("");
+    const outgoing=Object.values(S.tradeOutbox).map(t=>`<div class="item"><div><b>Para ${esc(t.targetName||players[t.target]?.name||"jogador")}</b><br><small>Sua oferta: ${esc(offerText(t.offer))}</small>${t.status==="countered"?`<br><small>Contraproposta: ${esc(offerText(t.counterOffer))}</small>`:t.status==="commit"?"<br><small>Oferta reservada; aguardando o outro jogador.</small>":"<br><small>Aguardando contraproposta.</small>"}</div><span class="btns">${t.status==="countered"?`<button class="small" data-a="tradeConfirm" data-id="${esc(t.id)}">Confirmar troca</button>`:""}${t.status==="commit"?`<button class="small" data-a="tradeRetry" data-id="${esc(t.id)}">Reenviar</button>`:`<button class="small danger" data-a="tradeCancel" data-id="${esc(t.id)}">Cancelar</button>`}</span></div>`).join("");
+    const incomingVisits=S.visitRequests.filter(x=>x.from).map(r=>`<div class="item"><span>🏡 <b>${esc(r.name||players[r.from]?.name||"Jogador")}</b><br><small>Quer visitar sua fazenda.</small></span><span class="btns"><button class="small" data-a="visitAccept" data-target="${esc(r.from)}">Permitir</button><button class="small danger" data-a="visitDecline" data-target="${esc(r.from)}">Recusar</button></span></div>`).join("");
+    const outgoingVisits=S.visitRequests.filter(x=>x.outgoing).map(r=>`<div class="item"><span>Pedido enviado para ${esc(r.name||"jogador")}</span><b>Aguardando</b></div>`).join("");
+    el.insertAdjacentHTML("beforeend",`<h3>🤝 Trocas entre jogadores</h3>${connected.length?`<label>Enviar proposta para<select id="tradeTarget">${targetOptions}</select></label>${offerControls("tradeOffer")}<button class="small" data-a="tradeInvite">Enviar proposta</button>`:"<p class='hint'>Conecte-se com um amigo para trocar itens e sementes.</p>"}<h4>Propostas recebidas</h4>${incomingTrades||"<p class='hint'>Nenhuma proposta recebida.</p>"}<h4>Suas propostas</h4>${outgoing||"<p class='hint'>Nenhuma proposta enviada.</p>"}<h3>🏡 Visitas às fazendas</h3>${connected.map(([id,p])=>`<div class="item"><span>${esc(p.name)}<br><small>Solicite uma visita à fazenda pessoal.</small></span><button class="small" data-a="visitRequest" data-target="${esc(id)}">Pedir visita</button></div>`).join("")||"<p class='hint'>Nenhum amigo conectado no momento.</p>"}<h4>Pedidos recebidos</h4>${incomingVisits||"<p class='hint'>Nenhum pedido de visita.</p>"}${outgoingVisits}<h4>Trocas recentes</h4>${S.tradeHistory.slice(0,5).map(x=>`<p class="hint">${esc(x.text)}</p>`).join("")||"<p class='hint'>Nenhuma troca concluída ainda.</p>"}`);
+  }
+  const renderMPExtraSocialBase=renderMPExtra;
+  renderMPExtra=function(){renderMPExtraSocialBase();renderSocialPanel();};
+
+  actions.decorBuy=d=>buyStructure(d.k);
+  actions.decorPlace=d=>placeStructure(d.k);
+  actions.structureRemoveMode=()=>{if(!S.structures.length){toast("Não há decorações para remover.");return;}placingStructure="remove";toast("Clique na decoração que deseja retirar.");};
+  actions.tradeInvite=()=>beginTrade($("tradeTarget")?.value||"");
+  actions.tradeCounter=d=>counterTrade(d.id);
+  actions.tradeConfirm=d=>confirmTrade(d.id);
+  actions.tradeDecline=d=>declineTrade(d.id);
+  actions.tradeCancel=d=>cancelTrade(d.id);
+  actions.tradeRetry=d=>retryTrade(d.id);
+  actions.visitRequest=d=>requestVisit(d.target);
+  actions.visitAccept=d=>acceptVisit(d.target);
+  actions.visitDecline=d=>declineVisit(d.target);
+  actions.visitClose=closeVisit;
+
+  // Remove pedidos de visita e propostas antigas que já expiraram; propostas confirmadas permanecem recuperáveis.
+  setInterval(()=>{
+    const cutoff=Date.now()-10*60*1000;
+    const oldInbox=S.tradeInbox.filter(x=>x.created<cutoff&&x.status!=="countered");
+    if(oldInbox.length){S.tradeInbox=S.tradeInbox.filter(x=>!oldInbox.includes(x));save();renderMPExtra();}
+    S.visitRequests=S.visitRequests.filter(x=>!x.created||x.created>Date.now()-5*60*1000);
+    for(const [id,t] of Object.entries(S.tradeOutbox)){
+      if(t.status!=="commit"&&t.created<cutoff)delete S.tradeOutbox[id];
+    }
+  },15000);
+
+  // Botões de navegação para a aba de decoração e controles das novas telas.
+  const updateUIDecorBase=updateUI;
+  updateUI=function(){
+    const current=tab;
+    if(current==="decor"){
+      tab="shop";updateUIDecorBase();tab=current;renderDecor();
+    }else updateUIDecorBase();
+  };
+
   // Integração visual dos biomas e informações dos novos sistemas.
   document.body.classList.toggle("biome-lunar",S.activeBiome==="moon");
   document.body.classList.toggle("biome-greenhouse",S.activeBiome==="greenhouse");
@@ -688,5 +1082,5 @@ const randCode=()=>Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[
     $("players").innerHTML=list.map(([,p])=>`<li style="--c:${p.color}">${(p.coins||0)>=rich&&list.length>1?"👑 ":""}${esc(p.name)} ${p.title?`[${esc(p.title)}]`:""} · Nv ${p.lv||1} · 💰${money(p.coins||0)} · 🧺${p.hv||0}</li>`).join("");
   };
   // A cada três segundos, atualiza também o título escolhido no placar.
-  ensureMissions(); checkAchievements(); updateUI(); renderFarm();
+  ensureMissions(); ensureWeeklyMissions(); checkAchievements(); updateUI(); renderFarm();
 })();

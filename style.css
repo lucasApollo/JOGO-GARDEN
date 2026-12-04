@@ -25,3 +25,19 @@
 }
 .pet-buddy{position:absolute;right:6px;top:8px;z-index:4;font-size:30px;filter:drop-shadow(0 2px 3px #0008);animation:petwalk 3s ease-in-out infinite alternate;pointer-events:none}
 @keyframes petwalk{from{transform:translateX(-5px) rotate(-5deg)}to{transform:translateX(5px) rotate(5deg)}}
+
+
+/* Trocas, visitas às fazendas e personalização — continuação multiplayer */
+.trade-controls{display:grid;grid-template-columns:1fr 90px 110px;gap:6px;margin:7px 0;min-width:0}
+.trade-controls label{font-size:.73rem;font-weight:600;display:flex;flex-direction:column;gap:3px;min-width:0}
+.trade-controls select,.trade-controls input{width:100%;min-width:0;padding:6px;border:1px solid #bbb;border-radius:6px;background:#fff;font:inherit;font-size:.78rem;color:#333}
+#mpExtra h4{margin:9px 0 4px;font-size:.82rem;color:#355b40}
+#tab-decor .item{min-height:58px}
+.visit-overlay{position:fixed;inset:0;z-index:120;background:#101a14cc;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.visit-card{width:min(680px,100%);max-height:92vh;overflow:auto;border-radius:16px;background:#f8fff5;padding:14px;box-shadow:0 15px 50px #0008;color:#243326}
+.visit-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.visit-head b{display:block;font-size:1.05rem}.visit-head small{display:block;color:#5b6d5e;margin-top:3px}
+.visit-grid{display:grid;gap:4px;background:#5a3a1a;padding:7px;border-radius:10px;max-width:100%;}
+.visit-tile{aspect-ratio:1;min-width:0;border-radius:6px;border:2px solid #4a2e12;background:#8b5a2b;display:flex;align-items:center;justify-content:center;font-size:clamp(13px,4vw,30px);overflow:hidden}
+.visit-tile.m-gold{background:#b8860b}.visit-tile.m-rainbow{background:linear-gradient(135deg,#f55,#fd5,#5d5,#5af,#a5f)}.visit-tile.m-frozen{background:#8fd3ff}.visit-tile.m-electric{background:#4b4b8a}
+@media(max-width:520px){.trade-controls{grid-template-columns:1fr 70px 85px}.visit-card{padding:9px}.visit-head b{font-size:.9rem}}
